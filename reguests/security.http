@@ -1,0 +1,44 @@
+@keycloak=http://localhost:8081
+@realm=demo-bank
+@clientId=spring-api-client
+@clientSecret=***REMOVED***
+
+@username=andriy
+@password=123456
+
+@api=http://localhost:8080
+
+### ============================================================================
+### PUBLIC ENDPOINT
+### ============================================================================
+
+GET {{api}}/public/ping
+
+### ============================================================================
+### GET TOKEN
+### ============================================================================
+
+POST {{keycloak}}/realms/{{realm}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&
+client_id={{clientId}}&
+client_secret={{clientSecret}}&
+username={{username}}&
+password={{password}}
+
+> {% client.global.set("access_token", response.body.access_token); %}
+
+### ============================================================================
+### PROFILE
+### ============================================================================
+
+GET {{api}}/api/profile
+Authorization: Bearer {{access_token}}
+
+### ============================================================================
+### HELLO
+### ============================================================================
+
+GET {{api}}/api/hello
+Authorization: Bearer {{access_token}}
