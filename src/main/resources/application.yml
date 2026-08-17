@@ -12,8 +12,8 @@ spring:
           issuer-uri: http://localhost:8081/realms/demo-bank
   datasource:
     url: jdbc:postgresql://localhost:5433/demo_db
-    username: ${DB_USERNAME:demo}
-    password: ${DB_PASSWORD:demo123}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
