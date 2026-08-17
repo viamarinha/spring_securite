@@ -1,29 +1,46 @@
 package com.viamarinha.security.controller;
 
-import com.viamarinha.security.dto.UserDto;
-import com.viamarinha.security.service.UserService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
+@Slf4j
 @RestController
-@RequestMapping("user")
-@RequiredArgsConstructor
 public class MainController {
 
-    private final UserService userService;
-
-    @PostMapping("registration")
-    public String createUser(@RequestBody UserDto userDto) {
-        return userService.addUser(userDto);
+    @GetMapping("/public/ping")
+    public String publicPing() {
+        return "Public OK";
     }
 
-    @GetMapping("/{id}")
-    public UserDto getUserById(@PathVariable String id) {
-        return userService.getUserById(id);
+    @GetMapping("/api/profile")
+    public Map<String, Object> profile(Authentication authentication) {
+
+        log.info("Appel à /api/profile");
+        Jwt jwt = (Jwt) authentication.getPrincipal();
+
+        log.debug("Utilisateur authentifié: {}", jwt.getClaimAsString("preferred_username"));
+        log.debug("Subject JWT: {}", jwt.getSubject());
+        return Map.of(
+                "subject", jwt.getSubject(),
+                "issuer", jwt.getIssuer().toString(),
+                "username", jwt.getClaimAsString("preferred_username"),
+                "email", jwt.getClaimAsString("email"),
+                "scope", jwt.getClaimAsString("scope")
+        );
     }
 
-    @GetMapping("email/{email}")
-    public UserDto getUserByEmail(@PathVariable String email) {
-        return userService.getUserByEmail(email);
+    @GetMapping("/api/hello")
+    public String hello(Authentication authentication) {
+
+        Jwt jwt = (Jwt) authentication.getPrincipal();
+        String name = jwt.getClaimAsString("preferred_username");
+
+        log.info("Hello response for user: {}", name);
+        return "Bonjour " + name;
     }
 }

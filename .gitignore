@@ -1,0 +1,10 @@
+### IntelliJ IDEA ###
+.idea/*
+!.idea/.gitignore
+*.iws
+*.iml
+*.ipr
+
+### OS files ###
+.DS_Store
+Thumbs.db

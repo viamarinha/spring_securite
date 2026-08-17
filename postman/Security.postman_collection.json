@@ -1,0 +1,172 @@
+{
+  "info": {
+    "_postman_id": "2815b800-6d52-49f2-91d2-58310b52784b",
+    "name": "Security",
+    "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "56427230",
+    "_collection_link": "https://go.postman.co/collection/56427230-2815b800-6d52-49f2-91d2-58310b52784b?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Get Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const response = pm.response.json();",
+              "",
+              "pm.collectionVariables.set(\"access_token\", response.access_token);",
+              "pm.collectionVariables.set(\"refresh_token\", response.refresh_token);",
+              "",
+              "pm.test(\"Status is 200\", () => {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Access token is present\", () => {",
+              "    pm.expect(response.access_token).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "type": "text",
+              "key": "grant_type",
+              "value": "password"
+            },
+            {
+              "type": "text",
+              "key": "client_id",
+              "value": "spring-api-client"
+            },
+            {
+              "type": "text",
+              "key": "client_secret",
+              "value": "***REMOVED***"
+            },
+            {
+              "type": "text",
+              "key": "username",
+              "value": "andriy"
+            },
+            {
+              "type": "text",
+              "key": "password",
+              "value": "123456"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://localhost:8081/realms/demo-bank/protocol/openid-connect/token",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "realms",
+            "demo-bank",
+            "protocol",
+            "openid-connect",
+            "token"
+          ]
+        },
+        "description": "Generated from cURL: curl -X POST http://localhost:8081/realms/demo-bank/protocol/openid-connect/token --data-urlencode \"grant_type=password\" --data-urlencode \"client_id=spring-api-client\" --data-urlencode \"client_secret=***REMOVED***\" --data-urlencode \"username=andriy\" --data-urlencode \"password=123456\""
+      },
+      "response": []
+    },
+    {
+      "name": "Get Profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "disabled": false
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/profile",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "profile"
+          ]
+        },
+        "description": "Generated from cURL: curl -X GET http://localhost:8080/api/profile -H \"Authorization: Bearer {{access_token}}\""
+      },
+      "response": []
+    },
+    {
+      "name": "Get Hello",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "disabled": false
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080/api/hello",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "hello"
+          ]
+        },
+        "description": "Generated from cURL: curl -X GET http://localhost:8080/api/profile -H \"Authorization: Bearer {{access_token}}\""
+      },
+      "response": []
+    },
+    {
+      "name": "Public ping",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/public/ping",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "public",
+            "ping"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "refresh_token",
+      "value": ""
+    }
+  ]
+}
