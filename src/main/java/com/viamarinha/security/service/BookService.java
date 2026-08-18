@@ -10,4 +10,8 @@ public interface BookService {
     Book create(Book book);
 
     Book findById(Long id);
+
+    Book update(Long id, Book book);
+
+    void delete(Long id);
 }

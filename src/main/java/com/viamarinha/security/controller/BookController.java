@@ -33,4 +33,15 @@ public class BookController {
     public ResponseEntity<Book> findById(@PathVariable Long id) {
         return ResponseEntity.ok(service.findById(id));
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Book> update(@PathVariable Long id, @Valid @RequestBody Book book) {
+        return ResponseEntity.ok(service.update(id, book));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 }

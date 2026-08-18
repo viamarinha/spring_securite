@@ -30,4 +30,24 @@ public class BookServiceImpl implements BookService {
         return repository.findById(id)
                 .orElseThrow(() -> new BookNotFoundException(id));
     }
+
+    @Override
+    public Book update(Long id, Book book) {
+        Book existingBook = repository.findById(id)
+                .orElseThrow(() -> new BookNotFoundException(id));
+
+        existingBook.setTitle(book.getTitle());
+        existingBook.setAuthor(book.getAuthor());
+        existingBook.setIsbn(book.getIsbn());
+
+        return repository.save(existingBook);
+    }
+
+    @Override
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new BookNotFoundException(id);
+        }
+        repository.deleteById(id);
+    }
 }
