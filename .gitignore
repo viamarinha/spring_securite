@@ -37,3 +37,6 @@ build/
 ### OS files ###
 .DS_Store
 Thumbs.db
+
+### HTTP client requests (contiennent des secrets locaux : client_secret, mots de passe) ###
+*.http
