@@ -8,14 +8,15 @@ import com.viamarinha.security.exception.BookNotFoundException;
 import com.viamarinha.security.exception.DuplicateIsbnException;
 import com.viamarinha.security.mapper.BookMapper;
 import com.viamarinha.security.service.BookService;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,11 +43,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // SecurityConfig est importée explicitement : @WebMvcTest ne charge pas les @Configuration
-// applicatives, or c'est elle qui active la protection JWT sur /api/**.
+// applicatives, or c'est elle qui porte la protection JWT et les règles RBAC sur /api/**.
 @WebMvcTest(BookController.class)
 @Import(SecurityConfig.class)
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 class BookControllerTest {
+
+    // .authorities(...) remplace les authorities par défaut du post-processor jwt().
+    // On fournit donc directement le résultat attendu de KeycloakRealmRoleConverter,
+    // ce qui isole ce test du mapping des rôles (couvert par KeycloakRealmRoleConverterTest).
+    private static final SimpleGrantedAuthority ROLE_USER = new SimpleGrantedAuthority("ROLE_USER");
+    private static final SimpleGrantedAuthority ROLE_ADMIN = new SimpleGrantedAuthority("ROLE_ADMIN");
 
     @Autowired
     private MockMvc mockMvc;
@@ -57,8 +65,7 @@ class BookControllerTest {
     private BookService bookService;
 
     // BookMapper est mocké ici : ce test isole le contrôleur (routage HTTP, statuts,
-    // validation). La logique de mapping réelle (générée par MapStruct) est vérifiée
-    // séparément dans BookMapperTest.
+    // validation, RBAC). La logique de mapping réelle est vérifiée dans BookMapperTest.
     @MockitoBean
     private BookMapper bookMapper;
 
@@ -84,12 +91,14 @@ class BookControllerTest {
         bookResponse = new BookResponse(1L, "Clean Code", "Robert C. Martin", "978-0132350884");
     }
 
+    // ---------------------------------------------------------------- lecture (USER)
+
     @Test
     void findAll_shouldReturnBookList() throws Exception {
         when(bookService.findAll()).thenReturn(List.of(book));
         when(bookMapper.toResponse(book)).thenReturn(bookResponse);
 
-        mockMvc.perform(get("/api/books").with(jwt()))
+        mockMvc.perform(get("/api/books").with(jwt().authorities(ROLE_USER)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$[0].title").value("Clean Code"))
@@ -103,13 +112,57 @@ class BookControllerTest {
     }
 
     @Test
+    void findAll_shouldReturn403_whenAuthenticatedWithoutRole() throws Exception {
+        // Authentifié mais aucun rôle : le 401 (qui es-tu ?) et le 403 (as-tu le droit ?)
+        // sont deux échecs distincts.
+        mockMvc.perform(get("/api/books").with(jwt()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(bookService);
+    }
+
+    @Test
+    void findById_shouldReturnBook_whenBookExists() throws Exception {
+        when(bookService.findById(1L)).thenReturn(book);
+        when(bookMapper.toResponse(book)).thenReturn(bookResponse);
+
+        mockMvc.perform(get("/api/books/{id}", 1L).with(jwt().authorities(ROLE_USER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.author").value("Robert C. Martin"));
+    }
+
+    @Test
+    void findById_shouldReturn404_whenBookDoesNotExist() throws Exception {
+        when(bookService.findById(eq(99L)))
+                .thenThrow(new BookNotFoundException(99L));
+
+        mockMvc.perform(get("/api/books/{id}", 99L).with(jwt().authorities(ROLE_USER)))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Book not found with id: 99"));
+    }
+
+    @Test
+    void findById_shouldReturn200_whenUserIsAdmin() throws Exception {
+        // ADMIN est composite côté Keycloak (il inclut USER), donc un administrateur
+        // porte les deux authorities et passe les règles hasRole("USER").
+        when(bookService.findById(1L)).thenReturn(book);
+        when(bookMapper.toResponse(book)).thenReturn(bookResponse);
+
+        mockMvc.perform(get("/api/books/{id}", 1L).with(jwt().authorities(ROLE_USER, ROLE_ADMIN)))
+                .andExpect(status().isOk());
+    }
+
+    // ---------------------------------------------------------------- création (USER)
+
+    @Test
     void create_shouldReturn201_whenBookIsValid() throws Exception {
         when(bookMapper.toEntity(any(BookRequest.class))).thenReturn(book);
         when(bookService.create(book)).thenReturn(book);
         when(bookMapper.toResponse(book)).thenReturn(bookResponse);
 
         mockMvc.perform(post("/api/books")
-                        .with(jwt())
+                        .with(jwt().authorities(ROLE_USER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isCreated())
@@ -121,7 +174,7 @@ class BookControllerTest {
         BookRequest invalidRequest = new BookRequest("", "Robert C. Martin", "978-0132350884");
 
         mockMvc.perform(post("/api/books")
-                        .with(jwt())
+                        .with(jwt().authorities(ROLE_USER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest())
@@ -137,7 +190,7 @@ class BookControllerTest {
                 "978-0132350884", new DataIntegrityViolationException("unique constraint")));
 
         mockMvc.perform(post("/api/books")
-                        .with(jwt())
+                        .with(jwt().authorities(ROLE_USER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isConflict())
@@ -145,25 +198,17 @@ class BookControllerTest {
     }
 
     @Test
-    void findById_shouldReturnBook_whenBookExists() throws Exception {
-        when(bookService.findById(1L)).thenReturn(book);
-        when(bookMapper.toResponse(book)).thenReturn(bookResponse);
+    void create_shouldReturn403_whenAuthenticatedWithoutRole() throws Exception {
+        mockMvc.perform(post("/api/books")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(bookRequest)))
+                .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/api/books/{id}", 1L).with(jwt()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.author").value("Robert C. Martin"));
+        verifyNoInteractions(bookService);
     }
 
-    @Test
-    void findById_shouldReturn404_whenBookDoesNotExist() throws Exception {
-        when(bookService.findById(eq(99L)))
-                .thenThrow(new BookNotFoundException(99L));
-
-        mockMvc.perform(get("/api/books/{id}", 99L).with(jwt()))
-                .andExpect(status().isNotFound())
-                .andExpect(content().string("Book not found with id: 99"));
-    }
+    // ---------------------------------------------------------------- update (ADMIN)
 
     @Test
     void update_shouldReturn200_whenBookIsValid() throws Exception {
@@ -181,7 +226,7 @@ class BookControllerTest {
         when(bookMapper.toResponse(updatedBook)).thenReturn(updatedResponse);
 
         mockMvc.perform(put("/api/books/{id}", 1L)
-                        .with(jwt())
+                        .with(jwt().authorities(ROLE_USER, ROLE_ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
@@ -194,7 +239,7 @@ class BookControllerTest {
         BookRequest invalidRequest = new BookRequest("", "Robert C. Martin", "978-0132350884");
 
         mockMvc.perform(put("/api/books/{id}", 1L)
-                        .with(jwt())
+                        .with(jwt().authorities(ROLE_USER, ROLE_ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest())
@@ -210,7 +255,7 @@ class BookControllerTest {
                 .thenThrow(new BookNotFoundException(99L));
 
         mockMvc.perform(put("/api/books/{id}", 99L)
-                        .with(jwt())
+                        .with(jwt().authorities(ROLE_USER, ROLE_ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isNotFound())
@@ -224,7 +269,7 @@ class BookControllerTest {
                 "978-0132350884", new DataIntegrityViolationException("unique constraint")));
 
         mockMvc.perform(put("/api/books/{id}", 1L)
-                        .with(jwt())
+                        .with(jwt().authorities(ROLE_USER, ROLE_ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isConflict())
@@ -232,10 +277,24 @@ class BookControllerTest {
     }
 
     @Test
+    void update_shouldReturn403_whenUserIsNotAdmin() throws Exception {
+        // marie (USER seul) ne doit pas pouvoir modifier un livre existant.
+        mockMvc.perform(put("/api/books/{id}", 1L)
+                        .with(jwt().authorities(ROLE_USER))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(bookRequest)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(bookService);
+    }
+
+    // ---------------------------------------------------------------- delete (ADMIN)
+
+    @Test
     void delete_shouldReturn204_whenBookExists() throws Exception {
         doNothing().when(bookService).delete(1L);
 
-        mockMvc.perform(delete("/api/books/{id}", 1L).with(jwt()))
+        mockMvc.perform(delete("/api/books/{id}", 1L).with(jwt().authorities(ROLE_USER, ROLE_ADMIN)))
                 .andExpect(status().isNoContent());
 
         verify(bookService, times(1)).delete(1L);
@@ -245,7 +304,7 @@ class BookControllerTest {
     void delete_shouldReturn404_whenBookDoesNotExist() throws Exception {
         doThrow(new BookNotFoundException(99L)).when(bookService).delete(99L);
 
-        mockMvc.perform(delete("/api/books/{id}", 99L).with(jwt()))
+        mockMvc.perform(delete("/api/books/{id}", 99L).with(jwt().authorities(ROLE_USER, ROLE_ADMIN)))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string("Book not found with id: 99"));
     }
@@ -256,5 +315,15 @@ class BookControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verify(bookService, never()).delete(any());
+    }
+
+    @Test
+    void delete_shouldReturn403_whenUserIsNotAdmin() throws Exception {
+        // Le cas central du RBAC : marie est bien authentifiée, mais la suppression
+        // reste réservée à ADMIN.
+        mockMvc.perform(delete("/api/books/{id}", 1L).with(jwt().authorities(ROLE_USER)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(bookService);
     }
 }
