@@ -1,8 +1,11 @@
 package com.viamarinha.security.controller;
 
 import com.viamarinha.security.config.SecurityConfig;
+import com.viamarinha.security.dto.BookRequest;
+import com.viamarinha.security.dto.BookResponse;
 import com.viamarinha.security.entity.Book;
 import com.viamarinha.security.exception.BookNotFoundException;
+import com.viamarinha.security.mapper.BookMapper;
 import com.viamarinha.security.service.BookService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,12 +54,20 @@ class BookControllerTest {
     @MockitoBean
     private BookService bookService;
 
+    // BookMapper est mocké ici : ce test isole le contrôleur (routage HTTP, statuts,
+    // validation). La logique de mapping réelle (générée par MapStruct) est vérifiée
+    // séparément dans BookMapperTest.
+    @MockitoBean
+    private BookMapper bookMapper;
+
     // Remplace le JwtDecoder auto-configuré (qui appellerait Keycloak au démarrage du
     // contexte) : .with(jwt()) n'a de toute façon pas besoin d'un vrai décodeur.
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
     private Book book;
+    private BookRequest bookRequest;
+    private BookResponse bookResponse;
 
     @BeforeEach
     void setUp() {
@@ -66,11 +77,15 @@ class BookControllerTest {
                 .author("Robert C. Martin")
                 .isbn("978-0132350884")
                 .build();
+
+        bookRequest = new BookRequest("Clean Code", "Robert C. Martin", "978-0132350884");
+        bookResponse = new BookResponse(1L, "Clean Code", "Robert C. Martin", "978-0132350884");
     }
 
     @Test
     void findAll_shouldReturnBookList() throws Exception {
         when(bookService.findAll()).thenReturn(List.of(book));
+        when(bookMapper.toResponse(book)).thenReturn(bookResponse);
 
         mockMvc.perform(get("/api/books").with(jwt()))
                 .andExpect(status().isOk())
@@ -87,35 +102,36 @@ class BookControllerTest {
 
     @Test
     void create_shouldReturn201_whenBookIsValid() throws Exception {
-        when(bookService.create(any(Book.class))).thenReturn(book);
+        when(bookMapper.toEntity(any(BookRequest.class))).thenReturn(book);
+        when(bookService.create(book)).thenReturn(book);
+        when(bookMapper.toResponse(book)).thenReturn(bookResponse);
 
         mockMvc.perform(post("/api/books")
                         .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(book)))
+                        .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Clean Code"));
     }
 
     @Test
     void create_shouldReturn400_whenTitleIsBlank() throws Exception {
-        Book invalidBook = Book.builder()
-                .title("")
-                .author("Robert C. Martin")
-                .isbn("978-0132350884")
-                .build();
+        BookRequest invalidRequest = new BookRequest("", "Robert C. Martin", "978-0132350884");
 
         mockMvc.perform(post("/api/books")
                         .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(invalidBook)))
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").exists());
+
+        verify(bookService, never()).create(any());
     }
 
     @Test
     void findById_shouldReturnBook_whenBookExists() throws Exception {
         when(bookService.findById(1L)).thenReturn(book);
+        when(bookMapper.toResponse(book)).thenReturn(bookResponse);
 
         mockMvc.perform(get("/api/books/{id}", 1L).with(jwt()))
                 .andExpect(status().isOk())
@@ -135,19 +151,23 @@ class BookControllerTest {
 
     @Test
     void update_shouldReturn200_whenBookIsValid() throws Exception {
+        BookRequest updateRequest = new BookRequest("Clean Architecture", "Robert C. Martin", "978-0134494166");
         Book updatedBook = Book.builder()
                 .id(1L)
                 .title("Clean Architecture")
                 .author("Robert C. Martin")
                 .isbn("978-0134494166")
                 .build();
+        BookResponse updatedResponse = new BookResponse(1L, "Clean Architecture", "Robert C. Martin", "978-0134494166");
 
+        when(bookMapper.toEntity(any(BookRequest.class))).thenReturn(updatedBook);
         when(bookService.update(eq(1L), any(Book.class))).thenReturn(updatedBook);
+        when(bookMapper.toResponse(updatedBook)).thenReturn(updatedResponse);
 
         mockMvc.perform(put("/api/books/{id}", 1L)
                         .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updatedBook)))
+                        .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Clean Architecture"))
                 .andExpect(jsonPath("$.isbn").value("978-0134494166"));
@@ -155,29 +175,28 @@ class BookControllerTest {
 
     @Test
     void update_shouldReturn400_whenTitleIsBlank() throws Exception {
-        Book invalidBook = Book.builder()
-                .title("")
-                .author("Robert C. Martin")
-                .isbn("978-0132350884")
-                .build();
+        BookRequest invalidRequest = new BookRequest("", "Robert C. Martin", "978-0132350884");
 
         mockMvc.perform(put("/api/books/{id}", 1L)
                         .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(invalidBook)))
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").exists());
+
+        verify(bookService, never()).update(any(), any());
     }
 
     @Test
     void update_shouldReturn404_whenBookDoesNotExist() throws Exception {
+        when(bookMapper.toEntity(any(BookRequest.class))).thenReturn(book);
         when(bookService.update(eq(99L), any(Book.class)))
                 .thenThrow(new BookNotFoundException(99L));
 
         mockMvc.perform(put("/api/books/{id}", 99L)
                         .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(book)))
+                        .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string("Book not found with id: 99"));
     }
