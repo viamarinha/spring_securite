@@ -2,8 +2,10 @@ package com.viamarinha.security.service;
 
 import com.viamarinha.security.entity.Book;
 import com.viamarinha.security.exception.BookNotFoundException;
+import com.viamarinha.security.exception.DuplicateIsbnException;
 import com.viamarinha.security.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,7 +24,13 @@ public class BookServiceImpl implements BookService {
 
     @Override
     public Book create(Book book) {
-        return repository.save(book);
+        // L'id etant genere en IDENTITY, Hibernate execute l'INSERT des save() et non
+        // au commit : la violation de contrainte remonte donc bien dans ce try.
+        try {
+            return repository.save(book);
+        } catch (DataIntegrityViolationException ex) {
+            throw new DuplicateIsbnException(book.getIsbn(), ex);
+        }
     }
 
     @Override
@@ -40,7 +48,11 @@ public class BookServiceImpl implements BookService {
         existingBook.setAuthor(book.getAuthor());
         existingBook.setIsbn(book.getIsbn());
 
-        return repository.save(existingBook);
+        try {
+            return repository.save(existingBook);
+        } catch (DataIntegrityViolationException ex) {
+            throw new DuplicateIsbnException(book.getIsbn(), ex);
+        }
     }
 
     @Override

@@ -5,8 +5,10 @@ import com.viamarinha.security.dto.BookRequest;
 import com.viamarinha.security.dto.BookResponse;
 import com.viamarinha.security.entity.Book;
 import com.viamarinha.security.exception.BookNotFoundException;
+import com.viamarinha.security.exception.DuplicateIsbnException;
 import com.viamarinha.security.mapper.BookMapper;
 import com.viamarinha.security.service.BookService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -129,6 +131,20 @@ class BookControllerTest {
     }
 
     @Test
+    void create_shouldReturn409_whenIsbnAlreadyExists() throws Exception {
+        when(bookMapper.toEntity(any(BookRequest.class))).thenReturn(book);
+        when(bookService.create(book)).thenThrow(new DuplicateIsbnException(
+                "978-0132350884", new DataIntegrityViolationException("unique constraint")));
+
+        mockMvc.perform(post("/api/books")
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(bookRequest)))
+                .andExpect(status().isConflict())
+                .andExpect(content().string("Un livre existe déjà avec l'ISBN : 978-0132350884"));
+    }
+
+    @Test
     void findById_shouldReturnBook_whenBookExists() throws Exception {
         when(bookService.findById(1L)).thenReturn(book);
         when(bookMapper.toResponse(book)).thenReturn(bookResponse);
@@ -199,6 +215,20 @@ class BookControllerTest {
                         .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string("Book not found with id: 99"));
+    }
+
+    @Test
+    void update_shouldReturn409_whenIsbnAlreadyExists() throws Exception {
+        when(bookMapper.toEntity(any(BookRequest.class))).thenReturn(book);
+        when(bookService.update(eq(1L), any(Book.class))).thenThrow(new DuplicateIsbnException(
+                "978-0132350884", new DataIntegrityViolationException("unique constraint")));
+
+        mockMvc.perform(put("/api/books/{id}", 1L)
+                        .with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(bookRequest)))
+                .andExpect(status().isConflict())
+                .andExpect(content().string("Un livre existe déjà avec l'ISBN : 978-0132350884"));
     }
 
     @Test

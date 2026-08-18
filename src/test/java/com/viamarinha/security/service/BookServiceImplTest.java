@@ -2,7 +2,9 @@ package com.viamarinha.security.service;
 
 import com.viamarinha.security.entity.Book;
 import com.viamarinha.security.exception.BookNotFoundException;
+import com.viamarinha.security.exception.DuplicateIsbnException;
 import com.viamarinha.security.repository.BookRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -76,6 +78,18 @@ class BookServiceImplTest {
     }
 
     @Test
+    void create_shouldThrowDuplicateIsbnException_whenIsbnAlreadyExists() {
+        // Ce que Spring Data renvoie quand Postgres rejette la contrainte unique sur isbn.
+        when(repository.save(book))
+                .thenThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint"));
+
+        assertThatThrownBy(() -> service.create(book))
+                .isInstanceOf(DuplicateIsbnException.class)
+                .hasMessage("Un livre existe déjà avec l'ISBN : 978-0132350884")
+                .hasCauseInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
     void findById_shouldReturnBook_whenBookExists() {
         when(repository.findById(1L)).thenReturn(Optional.of(book));
 
@@ -124,6 +138,24 @@ class BookServiceImplTest {
                 .hasMessage("Book not found with id: 99");
 
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void update_shouldThrowDuplicateIsbnException_whenIsbnAlreadyExists() {
+        Book updatedDetails = Book.builder()
+                .title("Clean Architecture")
+                .author("Robert C. Martin")
+                .isbn("978-0134494166")
+                .build();
+
+        when(repository.findById(1L)).thenReturn(Optional.of(book));
+        when(repository.save(book))
+                .thenThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint"));
+
+        assertThatThrownBy(() -> service.update(1L, updatedDetails))
+                .isInstanceOf(DuplicateIsbnException.class)
+                .hasMessage("Un livre existe déjà avec l'ISBN : 978-0134494166")
+                .hasCauseInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
