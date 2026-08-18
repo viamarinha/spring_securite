@@ -1,6 +1,9 @@
 package com.viamarinha.security.controller;
 
+import com.viamarinha.security.dto.BookRequest;
+import com.viamarinha.security.dto.BookResponse;
 import com.viamarinha.security.entity.Book;
+import com.viamarinha.security.mapper.BookMapper;
 import com.viamarinha.security.service.BookService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,27 +19,31 @@ import java.util.List;
 public class BookController {
 
     private final BookService service;
+    private final BookMapper mapper;
 
     @GetMapping
-    public List<Book> findAll() {
-        return service.findAll();
+    public List<BookResponse> findAll() {
+        return service.findAll().stream()
+                .map(mapper::toResponse)
+                .toList();
     }
 
     @PostMapping
-    public ResponseEntity<Book> create(@Valid @RequestBody Book book) {
-        Book createdBook = service.create(book);
+    public ResponseEntity<BookResponse> create(@Valid @RequestBody BookRequest request) {
+        Book createdBook = service.create(mapper.toEntity(request));
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(createdBook);
+                .body(mapper.toResponse(createdBook));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Book> findById(@PathVariable Long id) {
-        return ResponseEntity.ok(service.findById(id));
+    public ResponseEntity<BookResponse> findById(@PathVariable Long id) {
+        return ResponseEntity.ok(mapper.toResponse(service.findById(id)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Book> update(@PathVariable Long id, @Valid @RequestBody Book book) {
-        return ResponseEntity.ok(service.update(id, book));
+    public ResponseEntity<BookResponse> update(@PathVariable Long id, @Valid @RequestBody BookRequest request) {
+        Book updatedBook = service.update(id, mapper.toEntity(request));
+        return ResponseEntity.ok(mapper.toResponse(updatedBook));
     }
 
     @DeleteMapping("/{id}")
