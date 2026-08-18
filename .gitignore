@@ -40,3 +40,7 @@ Thumbs.db
 
 ### HTTP client requests (contiennent des secrets locaux : client_secret, mots de passe) ###
 *.http
+
+### Environnements Postman (contiennent clientSecret + password) ###
+### Le modele versionne est Local Dev.postman_environment.example.json
+postman/*.postman_environment.json

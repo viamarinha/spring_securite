@@ -2,171 +2,687 @@
   "info": {
     "_postman_id": "2815b800-6d52-49f2-91d2-58310b52784b",
     "name": "Security",
-    "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "56427230",
-    "_collection_link": "https://go.postman.co/collection/56427230-2815b800-6d52-49f2-91d2-58310b52784b?source=collection_link"
+    "description": "API du projet springsecurity (Resource Server JWT + Keycloak).\n\n## Prerequis\n\n1. Keycloak lance sur http://localhost:8081 (realm `demo-bank`)\n2. Spring Boot lance sur http://localhost:8080\n3. **Selectionner l'environnement `Local Dev`** avant de jouer quoi que ce soit :\n   il porte le `clientSecret` et le `password`, absents de cette collection.\n   Sans environnement actif, `Get Token` ne pourra pas stocker le token.\n\nSi tu n'as pas encore l'environnement : copier\n`Local Dev.postman_environment.example.json` en `Local Dev.postman_environment.json`,\nremplir les valeurs, puis l'importer. Ce fichier est gitignore (il contient des secrets).\n\n## Ordre d'utilisation\n\n`Auth > Get Token` en premier : il alimente `{{access_token}}`, utilise\nautomatiquement par toutes les requetes protegees (auth Bearer au niveau collection).\nLe token Keycloak expire vite (5 min par defaut) : le rejouer si tu prends un 401.\n\nDans `Books`, jouer `Create Book` avant les requetes qui utilisent `{{bookId}}`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
   },
   "item": [
     {
-      "name": "Get Token",
-      "event": [
+      "name": "Public",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const response = pm.response.json();",
-              "",
-              "pm.collectionVariables.set(\"access_token\", response.access_token);",
-              "pm.collectionVariables.set(\"refresh_token\", response.refresh_token);",
-              "",
-              "pm.test(\"Status is 200\", () => {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test(\"Access token is present\", () => {",
-              "    pm.expect(response.access_token).to.be.a('string').and.not.empty;",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "urlencoded",
-          "urlencoded": [
+          "name": "Public ping",
+          "event": [
             {
-              "type": "text",
-              "key": "grant_type",
-              "value": "password"
-            },
-            {
-              "type": "text",
-              "key": "client_id",
-              "value": "spring-api-client"
-            },
-            {
-              "type": "text",
-              "key": "client_secret",
-              "value": "***REMOVED***"
-            },
-            {
-              "type": "text",
-              "key": "username",
-              "value": "andriy"
-            },
-            {
-              "type": "text",
-              "key": "password",
-              "value": "123456"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Body is 'Public OK'\", () => {",
+                  "    pm.expect(pm.response.text()).to.eql(\"Public OK\");",
+                  "});"
+                ]
+              }
             }
-          ]
-        },
-        "url": {
-          "raw": "http://localhost:8081/realms/demo-bank/protocol/openid-connect/token",
-          "protocol": "http",
-          "host": [
-            "localhost"
           ],
-          "port": "8081",
-          "path": [
-            "realms",
-            "demo-bank",
-            "protocol",
-            "openid-connect",
-            "token"
-          ]
-        },
-        "description": "Generated from cURL: curl -X POST http://localhost:8081/realms/demo-bank/protocol/openid-connect/token --data-urlencode \"grant_type=password\" --data-urlencode \"client_id=spring-api-client\" --data-urlencode \"client_secret=***REMOVED***\" --data-urlencode \"username=andriy\" --data-urlencode \"password=123456\""
-      },
-      "response": []
-    },
-    {
-      "name": "Get Profile",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{access_token}}",
-            "disabled": false
-          }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/profile",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "8080",
-          "path": [
-            "api",
-            "profile"
-          ]
-        },
-        "description": "Generated from cURL: curl -X GET http://localhost:8080/api/profile -H \"Authorization: Bearer {{access_token}}\""
-      },
-      "response": []
-    },
-    {
-      "name": "Get Hello",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{access_token}}",
-            "disabled": false
-          }
-        ],
-        "url": {
-          "raw": "http://localhost:8080/api/hello",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "8080",
-          "path": [
-            "api",
-            "hello"
-          ]
-        },
-        "description": "Generated from cURL: curl -X GET http://localhost:8080/api/profile -H \"Authorization: Bearer {{access_token}}\""
-      },
-      "response": []
-    },
-    {
-      "name": "Public ping",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "http://localhost:8080/public/ping",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "8080",
-          "path": [
-            "public",
-            "ping"
-          ]
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/public/ping",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "public",
+                "ping"
+              ]
+            },
+            "description": "Endpoint non protege (permitAll dans SecurityConfig). Doit repondre 200 sans token."
+          },
+          "response": []
         }
-      },
-      "response": []
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Access token is present\", () => {",
+                  "    pm.expect(response.access_token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "",
+                  "// Ecrit dans l'ENVIRONNEMENT et non dans les variables de collection :",
+                  "// en Postman la portee environnement gagne sur la portee collection, donc un",
+                  "// access_token vide cote environnement masquerait la valeur ecrite ici.",
+                  "if (!pm.environment.name) {",
+                  "    console.warn(\"Aucun environnement actif : selectionne 'Local Dev' sinon le token ne sera pas stocke.\");",
+                  "}",
+                  "",
+                  "pm.environment.set(\"access_token\", response.access_token);",
+                  "pm.environment.set(\"refresh_token\", response.refresh_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "type": "text",
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "type": "text",
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "type": "text",
+                  "key": "client_secret",
+                  "value": "{{clientSecret}}"
+                },
+                {
+                  "type": "text",
+                  "key": "username",
+                  "value": "{{username}}"
+                },
+                {
+                  "type": "text",
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloak}}"
+              ],
+              "path": [
+                "realms",
+                "{{realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "Recupere un access_token via le password grant et le stocke dans `{{access_token}}`.\n\nA rejouer des que les requetes protegees repondent 401 (token expire).\n\nNOTE : le password grant est deprecie en OAuth 2.1 et reste ici du **dev local uniquement**.\nLa migration prevue est authorization_code + PKCE."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Claims du JWT presents\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property(\"subject\");",
+                  "    pm.expect(body).to.have.property(\"username\");",
+                  "    pm.expect(body).to.have.property(\"issuer\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/api/profile",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "description": "Retourne les claims extraits du JWT : subject, issuer, username, email, scope."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Hello",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Reponse personnalisee\", () => {",
+                  "    pm.expect(pm.response.text()).to.include(\"Bonjour\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/api/hello",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "hello"
+              ]
+            },
+            "description": "Retourne 'Bonjour <preferred_username>' a partir du JWT."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Books",
+      "description": "CRUD sur /api/books.\n\nLe corps des requetes correspond au DTO `BookRequest` : `title`, `author`, `isbn`.\nIl n'y a **pas** de champ `id` : l'identifiant vient uniquement de l'URL.\nEnvoyer un `id` dans le JSON est sans effet (le mapper l'ignore).",
+      "item": [
+        {
+          "name": "Create Book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const book = pm.response.json();",
+                  "",
+                  "pm.test(\"Id genere et champs mappes\", () => {",
+                  "    pm.expect(book.id).to.be.a('number');",
+                  "    pm.expect(book.title).to.eql(\"Clean Code\");",
+                  "    pm.expect(book.isbn).to.eql(\"978-0132350884\");",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"bookId\", book.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"isbn\": \"978-0132350884\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api}}/api/books",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books"
+              ]
+            },
+            "description": "Cree un livre et memorise son id dans `{{bookId}}` pour les requetes suivantes.\n\nL'ISBN a une contrainte d'unicite en base : rejouer cette requete telle quelle\nprovoquera une erreur cote base. Modifier l'isbn pour creer un second livre."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Book - 400 (titre vide)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Message de validation sur 'title'\", () => {",
+                  "    const errors = pm.response.json();",
+                  "    pm.expect(errors).to.have.property(\"title\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"author\": \"Robert C. Martin\",\n  \"isbn\": \"978-0132350884\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api}}/api/books",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books"
+              ]
+            },
+            "description": "Cas d'erreur attendu : @NotBlank sur BookRequest.title -> 400 avec un map champ/message."
+          },
+          "response": []
+        },
+        {
+          "name": "List Books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Reponse est un tableau\", () => {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/api/books",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books"
+              ]
+            },
+            "description": "Liste complete des livres (BookResponse[])."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Book by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Id correspond a celui demande\", () => {",
+                  "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"bookId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/api/books/{{bookId}}",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "description": "Necessite d'avoir joue `Create Book` au prealable (alimente `{{bookId}}`)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Book - 404 (id inexistant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Message BookNotFoundException\", () => {",
+                  "    pm.expect(pm.response.text()).to.eql(\"Book not found with id: 999999\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/api/books/999999",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books",
+                "999999"
+              ]
+            },
+            "description": "Cas d'erreur attendu : BookNotFoundException -> 404 (GlobalExceptionHandler)."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Champs mis a jour, id inchange\", () => {",
+                  "    const book = pm.response.json();",
+                  "    pm.expect(book.title).to.eql(\"Clean Architecture\");",
+                  "    pm.expect(book.isbn).to.eql(\"978-0134494166\");",
+                  "    pm.expect(book.id).to.eql(Number(pm.collectionVariables.get(\"bookId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Clean Architecture\",\n  \"author\": \"Robert C. Martin\",\n  \"isbn\": \"978-0134494166\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api}}/api/books/{{bookId}}",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "description": "Remplace les champs du livre. L'id provient de l'URL, jamais du corps."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Book - 404 (id inexistant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Message BookNotFoundException\", () => {",
+                  "    pm.expect(pm.response.text()).to.eql(\"Book not found with id: 999999\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Clean Architecture\",\n  \"author\": \"Robert C. Martin\",\n  \"isbn\": \"978-0134494166\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api}}/api/books/999999",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books",
+                "999999"
+              ]
+            },
+            "description": "Cas d'erreur attendu : update sur un id absent -> 404."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"Pas de corps de reponse\", () => {",
+                  "    pm.expect(pm.response.text()).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/api/books/{{bookId}}",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "description": "204 attendu. Rejouer `Get Book by id` ensuite doit renvoyer 404."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Book - 404 (deja supprime)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/api/books/{{bookId}}",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "description": "A jouer juste apres `Delete Book` : le meme id n'existe plus -> 404."
+          },
+          "response": []
+        },
+        {
+          "name": "List Books - 401 (sans token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/api/books",
+              "host": [
+                "{{api}}"
+              ],
+              "path": [
+                "api",
+                "books"
+              ]
+            },
+            "description": "Verifie que /api/** est bien protege : sans Authorization -> 401.\n\nLe `noauth` local desactive l'auth Bearer heritee de la collection."
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
     {
-      "key": "access_token",
-      "value": ""
+      "key": "api",
+      "value": "http://localhost:8080",
+      "type": "string"
     },
     {
-      "key": "refresh_token",
-      "value": ""
+      "key": "keycloak",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "realm",
+      "value": "demo-bank",
+      "type": "string"
+    },
+    {
+      "key": "clientId",
+      "value": "spring-api-client",
+      "type": "string"
+    },
+    {
+      "key": "bookId",
+      "value": "",
+      "type": "string"
     }
   ]
 }
