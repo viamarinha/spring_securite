@@ -29,7 +29,14 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 - ✅ Password grant vérifié (HTTP 200, access_token + refresh_token OK)
 - ⚠️ Compte admin Keycloak encore temporaire → à durcir
 - ⚠️ redirect URIs = * → à restreindre avant prod
-- ❌ Aucun rôle métier custom (USER, ADMIN) créé à ce jour
+- ✅ Rôles realm USER et ADMIN créés (2026-08-18)
+  → **ADMIN est un rôle composite qui inclut USER** : un administrateur porte donc
+     les deux rôles dans `realm_access.roles`, et passe les règles `hasRole("USER")`
+- ✅ Utilisateurs de test : andriy → ADMIN (donc USER aussi) · marie → USER seul
+  → marie sert précisément à vérifier les 403 sur PUT/DELETE
+- ✅ Exports du realm dans `keycloak/` (demo-bank-realm.json, demo-bank-users.json)
+  → **gitignorés** : l'export du realm contient le client_secret de spring-api-client
+     en clair. À réimporter manuellement après un `docker rm` du conteneur
 
 ## État Spring Boot
 - ✅ issuer-uri configuré : http://localhost:8081/realms/demo-bank
@@ -41,8 +48,34 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 - ✅ Indentation YAML corrigée (le bloc datasource était sous logging au lieu de spring)
 - ✅ Identifiants DB externalisés : `${DB_USERNAME}` / `${DB_PASSWORD}` (2026-08-18)
   → les définir dans l'environnement avant `mvn spring-boot:run`, sinon échec au démarrage
-- ❌ Pas de JwtAuthenticationConverter → realm_access.roles non mappés
-- ❌ Pas de RBAC (.authenticated() uniquement, aucun contrôle de rôle)
+- ✅ `KeycloakRealmRoleConverter` + `JwtAuthenticationConverter` (2026-08-18)
+  → mappe `realm_access.roles` en authorities `ROLE_*`, **sans perdre** les `SCOPE_*`
+     produits par le `JwtGrantedAuthoritiesConverter` par défaut
+- ✅ RBAC actif sur /api/books (voir la section dédiée ci-dessous)
+
+## RBAC (2026-08-18)
+- Règles portées par `SecurityConfig`, **pas** par des `@PreAuthorize` :
+
+  | Méthode | Chemin            | Rôle requis |
+  |---------|-------------------|-------------|
+  | GET     | /api/books/**     | USER        |
+  | POST    | /api/books        | USER        |
+  | PUT     | /api/books/**     | ADMIN       |
+  | DELETE  | /api/books/**     | ADMIN       |
+
+- ⚠️ **L'ordre des `requestMatchers` est signifiant** : la première règle qui matche
+  gagne. PUT/DELETE sont déclarés avant le GET plus large, sinon un `hasRole("USER")`
+  placé en premier laisserait passer les suppressions
+- ⚠️ Le préfixe `ROLE_` est ajouté par le converter : `hasRole("ADMIN")` teste en
+  réalité l'authority `ROLE_ADMIN`. Utiliser `hasAuthority("ADMIN")` échouerait
+- ⚠️ Ne pas confondre **401** (pas de token / token invalide → qui es-tu ?) et
+  **403** (token valide mais rôle insuffisant → as-tu le droit ?)
+- ⚠️ `POST` est matché sur `/api/books` sans `/**` : un `POST /api/books/1` retomberait
+  sur `.anyRequest().authenticated()`. Sans effet réel (aucun handler ne répond à cette
+  route), mais l'asymétrie est à garder en tête si un sous-chemin POST est ajouté
+- ⚠️ Le claim `realm_access` reste du JSON arbitraire : le converter ne suppose jamais
+  le type et retourne les seuls `SCOPE_*` si `roles` n'est pas une collection
+  (un claim malformé ne doit pas casser l'authentification)
 
 ## Couche API (2026-08-18)
 - ✅ DTOs `BookRequest` / `BookResponse` (records) — l'entité JPA n'est plus exposée
@@ -78,15 +111,16 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
   En passant à SEQUENCE, l'exception partirait au commit et ce catch deviendrait inopérant
 
 ## Travail restant (dans l'ordre)
-1. Créer rôles métier USER et ADMIN dans Keycloak → assigner à andriy
-2. Implémenter JwtAuthenticationConverter pour mapper realm_access.roles
-3. Ajouter contrôle RBAC dans SecurityConfig (.hasRole("ADMIN") etc.)
-4. Restreindre redirect URIs (actuellement *)
-5. Migrer tests vers authorization_code + PKCE (password grant déprécié OAuth 2.1)
-6. Prévoir config Docker : remplacer localhost:8081 / localhost:5433 par des noms de service réseau
-7. Test d'intégration sur la contrainte d'unicité ISBN (Testcontainers) — les tests
+1. Restreindre redirect URIs (actuellement *)
+2. Migrer tests vers authorization_code + PKCE (password grant déprécié OAuth 2.1)
+3. Prévoir config Docker : remplacer localhost:8081 / localhost:5433 par des noms de service réseau
+4. Test d'intégration sur la contrainte d'unicité ISBN (Testcontainers) — les tests
    actuels simulent la DataIntegrityViolationException via Mockito, la chaîne réelle
    Postgres → Hibernate → Spring Data n'est pas couverte
+5. Test d'intégration RBAC avec un vrai token Keycloak — les tests actuels injectent
+   les authorities via `jwt().authorities(...)`, la chaîne réelle Keycloak → JWT →
+   converter → AuthorizationFilter n'est pas couverte de bout en bout
+6. Durcir le compte admin Keycloak (encore admin/admin sur le conteneur local)
 
 ## Conventions de code
 - Java 21, Spring Boot 4, Maven
@@ -97,13 +131,21 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 - Git : brancher pour travailler, puis `merge --no-ff` dans master (pas de PR sur ce projet solo)
 
 ## Tests & outillage
-- 27 tests, couverture instructions **82 %** (mesuré le 2026-08-18)
+- 37 tests, couverture instructions **86 %** (mesuré le 2026-08-18, `mvn verify`)
 - ⚠️ `mvn test` ne génère **pas** le rapport JaCoCo : le goal `report` est bindé sur
   la phase `verify`. Utiliser `mvn verify` (ou `mvn clean install`)
   → rapport HTML dans `target/site/jacoco/index.html`
 - `BookMapperTest` instancie directement `new BookMapperImpl()` : le mapping est une
   logique pure, le mocker ne testerait rien
 - `BookControllerTest` mocke `BookMapper` pour isoler le contrôleur
+- ⚠️ `jwt().authorities(...)` **remplace** les authorities par défaut du post-processor
+  (`SCOPE_read`), il ne les complète pas → on fournit directement le résultat attendu
+  du converter, ce qui découple le test du contrôleur de celui du mapping des rôles
+- `KeycloakRealmRoleConverterTest` instancie le converter directement : classe sans
+  dépendance ni état, aucun contexte Spring nécessaire
+- ✅ `mvn verify` tourne **sans** `DB_USERNAME` / `DB_PASSWORD` (vérifié le 2026-08-18) :
+  aucun test ne charge la datasource (`@WebMvcTest` + tests unitaires purs).
+  Ces variables ne sont nécessaires que pour `mvn spring-boot:run`
 - ⚠️ Le projet fixe `junit.jupiter.testinstance.lifecycle.default=per_class`, ce qui
   casse l'isolation des mocks Mockito → forcer `@TestInstance(PER_METHOD)` sur les
   classes de test qui utilisent des mocks
@@ -149,8 +191,9 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 - [x] Gestion d'erreurs : 400 validation · 404 introuvable · 409 ISBN dupliqué
 - [x] Identifiants DB externalisés en variables d'environnement
 - [x] Collection Postman alignée sur l'API, secrets hors du versionné
-- [ ] JwtAuthenticationConverter + rôles USER/ADMIN
-- [ ] RBAC sur les endpoints
+- [x] Rôles realm USER/ADMIN dans Keycloak (ADMIN composite → inclut USER)
+- [x] JwtAuthenticationConverter : realm_access.roles → authorities ROLE_*
+- [x] RBAC sur /api/books (lecture+création USER · modification+suppression ADMIN)
 - [ ] Migrer vers authorization_code + PKCE
 
 ### Phase 2 — Docker + GitHub Actions + Azure
