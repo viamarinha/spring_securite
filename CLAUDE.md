@@ -8,6 +8,10 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 
 ## Phase actuelle : Phase 1 — Spring Security + Keycloak local
 
+## Chantier en cours
+Tests d'intégration Testcontainers (+ Cucumber) → voir `docs/plan-testcontainers.md`
+pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le chantier fini.
+
 ## Stack technique
 - Java 21, Spring Boot 4, Maven
 - Keycloak local Docker → http://localhost:8081
