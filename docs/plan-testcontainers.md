@@ -21,10 +21,36 @@ La couverture de 86 % masque donc deux trous structurels, pas des lignes non tes
 
 | Étape | Contenu | Pourquoi dans cet ordre |
 |-------|---------|-------------------------|
-| 1 | Conteneur Postgres + test ISBN réel | Le plus simple ; valide que Testcontainers démarre sur la machine avant d'empiler le reste |
+| 1 ✅ | Conteneur Postgres + test ISBN réel | Le plus simple ; valide que Testcontainers démarre sur la machine avant d'empiler le reste |
 | 2 | JWT forgés + JWKS local → scénarios RBAC | Couvre le converter et les règles de `SecurityConfig` sans conteneur |
 | 3 | **Un seul** test avec vrai conteneur Keycloak | Couvre le seul risque que l'étape 2 ne couvre pas |
 | 4 | Cucumber par-dessus les scénarios RBAC | Se pose sur du code déjà vert : si ça casse, c'est la glue |
+
+### Étape 1 — réalisée le 2026-08-20
+
+`BookIsbnUniquenessIT` (`src/test/java/.../service/`), 2 tests, `mvn verify` vert avec un
+vrai conteneur `postgres:17`. Choix faits en écrivant le test, non anticipés dans le plan :
+
+- **`@DataJpaTest` + `@Import(BookServiceImpl.class)`, pas `@SpringBootTest`** : suffisant
+  pour charger JPA + le service réel, sans déclencher l'auto-config OAuth2 resource server
+  (qui résoudrait `issuer-uri` contre un Keycloak local absent à cette étape). Confirme que
+  le découplage Postgres / Keycloak du séquencement tient aussi au niveau du test, pas
+  seulement au niveau applicatif.
+- **`@AutoConfigureTestDatabase(Replace.NONE)` obligatoire** avec `@ServiceConnection` :
+  sans elle, `@DataJpaTest` substitue une base embarquée et ignore le conteneur.
+- ⚠️ **`@Transactional(NOT_SUPPORTED)` nécessaire même sans HTTP** — extension de la
+  décision 5 ci-dessous. Avec la transaction partagée que `@DataJpaTest` applique par
+  défaut, le test `update()` passait à tort : l'entité relue par `findById` reste managée
+  dans le même `EntityManager`, et `repository.save()` sur une entité déjà managée ne fait
+  que copier l'état (`merge`) — Hibernate diffère l'`UPDATE` réel au prochain flush, qui
+  n'arrivait jamais avant la fin (rollback) du test. En production ce risque n'existe pas :
+  chaque `repository.save()` hors contexte transactionnel explicite ouvre et commit sa
+  propre transaction (Spring Data), donc le flush est synchrone. Mais dans un test qui
+  enveloppe tout dans une transaction partagée, cette différence de timing masque le bug
+  qu'on cherche justement à révéler. Donc pas de rollback automatique → nettoyage manuel.
+- **Nettoyage : `TRUNCATE TABLE books RESTART IDENTITY` via `JdbcTemplate`** en `@BeforeEach`,
+  conforme à la décision 5 — qui s'applique donc aussi à ce test service-level, pas
+  seulement à la future suite HTTP comme le plan le laissait entendre à l'écriture.
 
 Raison du découpage : Testcontainers et Cucumber sont deux nouveautés simultanées. En
 les introduisant ensemble, un échec a trois causes possibles (conteneur, import de realm,
@@ -122,12 +148,26 @@ PostgreSQL 13 natif de Windows sur le 5432), et tests exécutables en CI où
 
 - `spring-boot-starter-test` **manque** : le pom n'a que `spring-boot-starter-webmvc-test`
   (version découpée de Boot 4), donc `@SpringBootTest` n'est pas utilisable en l'état
+  → résolu à l'étape 1 via `spring-boot-starter-data-jpa-test` (amène `spring-boot-starter-test`
+     + `spring-boot-starter-jdbc-test` transitivement), suffisant pour `@DataJpaTest`
 - `maven-failsafe-plugin` **manque** : sans lui les tests d'intégration tombent dans Surefire,
   mélangés aux tests unitaires, et rallongent chaque `mvn test` du démarrage des conteneurs
-- Dépendances à ajouter : BOM Testcontainers, `spring-boot-testcontainers`,
-  module `postgresql`, module Keycloak (étape 3), Cucumber (étape 4)
-  → versions à épingler au moment de l'implémentation, en vérifiant ce que le BOM de
-     Spring Boot 4.1.0 gère déjà
+  → ajouté, sans version explicite (gérée par `spring-boot-starter-parent`)
+- ✅ BOM Testcontainers **2.0.5**, géré par `spring-boot-dependencies` 4.1.0, aucune version à
+  épingler manuellement
+- ⚠️ **Testcontainers 2.x renomme ses modules** avec le préfixe `testcontainers-` :
+  `org.testcontainers:junit-jupiter` → `org.testcontainers:testcontainers-junit-jupiter`,
+  `org.testcontainers:postgresql` → `org.testcontainers:testcontainers-postgresql`. Piège
+  pour qui suit une doc/tuto écrit sur Testcontainers 1.x (module Keycloak de l'étape 3 à
+  vérifier au même titre)
+- ⚠️ `PostgreSQLContainer` (package `org.testcontainers.postgresql`, le nouveau en 2.x)
+  n'est **plus générique** (l'ancien pattern auto-référencé `<SELF extends
+  PostgreSQLContainer<SELF>>` a disparu) → déclarer `PostgreSQLContainer postgres = ...`,
+  pas `PostgreSQLContainer<?>`
+- ⚠️ Boot 4 déplace les annotations de test slice dans des packages dédiés à l'artefact :
+  `@DataJpaTest` est dans `org.springframework.boot.data.jpa.test.autoconfigure`,
+  `@AutoConfigureTestDatabase` dans `org.springframework.boot.jdbc.test.autoconfigure`
+  (plus le classique `org.springframework.boot.test.autoconfigure.*` de Boot ≤3)
 - ⚠️ Docker devient nécessaire pour `mvn verify`. Raison de plus pour mettre ces tests sous
   Failsafe : `mvn test` doit rester utilisable sans Docker
 - Testcontainers démarre un conteneur supplémentaire, **Ryuk**, qui détruit les conteneurs de
