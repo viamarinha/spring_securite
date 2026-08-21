@@ -23,7 +23,7 @@ La couverture de 86 % masque donc deux trous structurels, pas des lignes non tes
 |-------|---------|-------------------------|
 | 1 ✅ | Conteneur Postgres + test ISBN réel | Le plus simple ; valide que Testcontainers démarre sur la machine avant d'empiler le reste |
 | 2 ✅ | JWT forgés + JWKS local → scénarios RBAC | Couvre le converter et les règles de `SecurityConfig` sans conteneur Keycloak |
-| 3 | **Un seul** test avec vrai conteneur Keycloak | Couvre le seul risque que l'étape 2 ne couvre pas |
+| 3 ✅ | **Un seul** test avec vrai conteneur Keycloak | Couvre le seul risque que l'étape 2 ne couvre pas |
 | 4 | Cucumber par-dessus les scénarios RBAC | Se pose sur du code déjà vert : si ça casse, c'est la glue |
 
 ### Étape 1 — réalisée le 2026-08-20
@@ -91,6 +91,64 @@ un `Map.of(...)` à partir de claims potentiellement absents. `Map.of` refuse le
 `null` → un token valide sans `email` ou sans `scope` produirait un **500**, pas un 200
 dégradé. Non corrigé ici (l'étape porte sur le RBAC) ; `JwtForger` émet donc `email` et
 `scope` comme le fait Keycloak. À traiter séparément.
+
+### Étape 3 — réalisée le 2026-08-21
+
+`KeycloakRealmRolesIT` (`src/test/java/.../config/`), 3 tests, plus le realm de test
+`src/test/resources/keycloak/demo-bank-test-realm.json`. `mvn verify` vert : 37 tests
+unitaires + 20 IT.
+
+⚠️ **La couverture ne bouge pas : 90,8 %, exactement comme après l'étape 2** (48 instructions
+manquées sur 521). C'est le résultat attendu, et il illustre la thèse d'ouverture du chantier
+en miroir : cette étape ne couvre aucune ligne neuve — `BookRbacIT` les traverse déjà — elle
+couvre un risque que JaCoCo ne sait pas mesurer, la conformité entre ce que le realm **émet**
+et ce que le converter **attend**. Juger cette étape au delta de couverture reviendrait à la
+déclarer inutile.
+
+Choix faits en écrivant le test, non anticipés dans le plan :
+
+- **Aucun module Testcontainers Keycloak** — la question laissée ouverte dans les prérequis
+  est tranchée : le module communautaire (dasniko) est écrit contre l'API Testcontainers 1.x,
+  incompatible avec la 2.x du projet. `GenericContainer` + `--import-realm` fait le travail,
+  **sans une seule dépendance ajoutée au pom**. Confirmé au passage : en 2.x seuls les
+  *modules* ont été renommés, le cœur (`GenericContainer`, `MountableFile`, `Wait`) n'a pas
+  changé de package.
+- ⚠️ **Keycloak démarré dans un bloc statique, pas par `@Container`** — sinon le test échoue
+  en `Mapped port can only be obtained after the container is started`. Cause : le projet fixe
+  `junit.jupiter.testinstance.lifecycle.default=per_class`, et en PER_CLASS JUnit instancie la
+  classe de test **avant** les callbacks `beforeAll`. `SpringExtension.postProcessTestInstance`
+  charge donc le contexte — et résout `@DynamicPropertySource` — avant que
+  `TestcontainersExtension.beforeAll` n'ait démarré quoi que ce soit. Un bloc statique, lui,
+  s'exécute au chargement de la classe : il précède tout callback, quelle que soit la lifecycle.
+  → Les deux étapes précédentes échappaient au piège **par accident** : Postgres passe par
+     `@ServiceConnection`, dont le démarrage est délégué au cycle de vie de Spring Boot et non
+     à l'extension JUnit ; et le `@DynamicPropertySource` de `BookRbacIT` lit `LocalJwksServer`,
+     un champ statique déjà initialisé. C'est la deuxième victime connue de ce réglage, après
+     l'isolation des mocks Mockito.
+- ⚠️ **Keycloak dérive le claim `iss` de l'URL de la requête** (aucun `KC_HOSTNAME` fixé) :
+  l'`issuer-uri` de Spring et l'URL du token endpoint sont donc produits par la **même**
+  méthode `issuerUri()`. Deux constructions séparées du même URI donneraient un 401 imputé à
+  tort au realm.
+- **Wait strategy sur l'endpoint de découverte OIDC, pas sur le port** : le port écoute avant
+  que l'import du realm ne soit terminé.
+- **Client `publicClient: true` dans le realm de test** : le password grant ne réclame alors
+  aucun `client_secret`. La décision 3 (versionnable, sans secret) est donc tenue sans avoir à
+  inventer un faux secret qui ressemblerait à un vrai.
+- ⚠️ **Aucun commentaire possible dans le JSON du realm** : l'import Keycloak échoue sur tout
+  champ inconnu (`Unrecognized field ... not marked as ignorable`), y compris un `_comment`
+  ajouté pour documenter le fichier. La documentation vit donc dans l'en-tête de l'IT.
+- **Trois tests, pas un** : le premier lit `realm_access.roles` dans un vrai token andriy et
+  prouve le composite ADMIN → USER ; les deux autres rejouent PUT avec andriy (200) et marie
+  (403). Même argument qu'à l'étape 2 : sans la contre-épreuve marie, un token vide ou mal
+  récupéré ferait échouer le 200, mais rien ne prouverait que les rôles émis sont
+  *discriminants*.
+- **Password grant pour obtenir le token** : déprécié en OAuth 2.1 (travail restant n° 2 de
+  CLAUDE.md) mais seul flow scriptable sans navigateur. Ce test vérifie le *contenu* du token,
+  pas la façon de l'obtenir — la migration PKCE ne le concernera pas.
+- ⚠️ **Piège d'outillage** : `mvn verify -Dtest=KeycloakRealmRolesIT` fait ramasser la classe
+  par **Surefire**, dont `-Dtest` écrase les includes par défaut — l'isolation apportée par
+  Failsafe est court-circuitée. Pour ne jouer qu'un seul IT :
+  `-Dit.test=KeycloakRealmRolesIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false`.
 
 Raison du découpage : Testcontainers et Cucumber sont deux nouveautés simultanées. En
 les introduisant ensemble, un échec a trois causes possibles (conteneur, import de realm,
@@ -200,8 +258,10 @@ PostgreSQL 13 natif de Windows sur le 5432), et tests exécutables en CI où
 - ⚠️ **Testcontainers 2.x renomme ses modules** avec le préfixe `testcontainers-` :
   `org.testcontainers:junit-jupiter` → `org.testcontainers:testcontainers-junit-jupiter`,
   `org.testcontainers:postgresql` → `org.testcontainers:testcontainers-postgresql`. Piège
-  pour qui suit une doc/tuto écrit sur Testcontainers 1.x (module Keycloak de l'étape 3 à
-  vérifier au même titre)
+  pour qui suit une doc/tuto écrit sur Testcontainers 1.x
+  → ✅ tranché à l'étape 3 : le renommage ne touche que les *modules*, pas le cœur
+     (`GenericContainer`, `MountableFile`, `Wait` n'ont pas bougé). Et **aucun module Keycloak
+     n'a été ajouté** : le module communautaire est en 1.x, donc inutilisable ici
 - ⚠️ `PostgreSQLContainer` (package `org.testcontainers.postgresql`, le nouveau en 2.x)
   n'est **plus générique** (l'ancien pattern auto-référencé `<SELF extends
   PostgreSQLContainer<SELF>>` a disparu) → déclarer `PostgreSQLContainer postgres = ...`,
@@ -212,6 +272,8 @@ PostgreSQL 13 natif de Windows sur le 5432), et tests exécutables en CI où
   (plus le classique `org.springframework.boot.test.autoconfigure.*` de Boot ≤3)
 - ⚠️ Docker devient nécessaire pour `mvn verify`. Raison de plus pour mettre ces tests sous
   Failsafe : `mvn test` doit rester utilisable sans Docker
+  → depuis l'étape 3, `mvn verify` démarre aussi un Keycloak (~30 s à lui seul, build complet
+     ~1 min 20). C'est le prix assumé du seul test qui couvre le contrat realm ↔ converter
 - Testcontainers démarre un conteneur supplémentaire, **Ryuk**, qui détruit les conteneurs de
   test si le build est tué brutalement. Ce n'est pas une fuite
 - Option `testcontainers.reuse.enable` volontairement **non activée** : elle échange de la

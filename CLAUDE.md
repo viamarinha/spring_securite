@@ -120,8 +120,8 @@ pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le
 3. Prévoir config Docker : remplacer localhost:8081 / localhost:5433 par des noms de service réseau
 4. ✅ Test d'intégration sur la contrainte d'unicité ISBN (`BookIsbnUniquenessIT`)
 5. ✅ Test d'intégration RBAC avec un JWT réellement signé (`BookRbacIT`)
-   → reste à couvrir : que le realm Keycloak **émette** bien le rôle dans
-      `realm_access.roles` (étape 3 du chantier, un seul test conteneurisé)
+   → ✅ complété par `KeycloakRealmRolesIT` (étape 3) : le realm émet bien le rôle dans
+      `realm_access.roles`, composite ADMIN → USER inclus
 6. `MainController.profile` construit un `Map.of(...)` avec des claims potentiellement
    absents → `Map.of` refuse `null`, donc un token valide sans `email` ni `scope`
    provoque un **500** au lieu d'une réponse dégradée. Repéré en écrivant `BookRbacIT`
@@ -136,20 +136,36 @@ pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le
 - Git : brancher pour travailler, puis `merge --no-ff` dans master (pas de PR sur ce projet solo)
 
 ## Tests & outillage
-- 37 tests unitaires (Surefire) + 17 tests d'intégration (Failsafe, `*IT`), couverture
-  instructions **90,8 %** (mesuré le 2026-08-21, `mvn verify`)
-- ⚠️ **`mvn verify` exige Docker** depuis les tests d'intégration. `mvn test` reste
-  utilisable sans Docker : les `*IT` sont sous Failsafe, pas Surefire
+- 37 tests unitaires (Surefire) + 20 tests d'intégration (Failsafe, `*IT`), couverture
+  instructions **90,8 %** (mesuré le 2026-08-21, `mvn verify`, build complet ~1 min 20)
+- ⚠️ **`mvn verify` exige Docker** depuis les tests d'intégration : il démarre Postgres **et**
+  Keycloak. `mvn test` reste utilisable sans Docker : les `*IT` sont sous Failsafe, pas Surefire
 - Tests d'intégration (chantier `docs/plan-testcontainers.md`) :
   - `BookIsbnUniquenessIT` — chaîne réelle Postgres 23505 → Hibernate → Spring Data
   - `BookRbacIT` — chaîne réelle JWT signé → validation signature/`iss`/`exp` →
     `KeycloakRealmRoleConverter` → `AuthorizationFilter` → règles `SecurityConfig`
+  - `KeycloakRealmRolesIT` — le seul test à démarrer un vrai Keycloak. Vérifie que le realm
+    **émet** bien les rôles dans `realm_access.roles` (et le composite ADMIN → USER), ce que
+    les JWT forgés de `BookRbacIT` ne peuvent pas prouver : ils testent le code contre *notre
+    idée* de ce que Keycloak produit
+- ⚠️ Ne pas juger `KeycloakRealmRolesIT` au delta de couverture : il n'en apporte **aucun**
+  (90,8 % avant comme après), car il retraverse des lignes déjà couvertes. Le risque qu'il
+  couvre — la conformité realm ↔ converter — n'est pas mesurable par JaCoCo
+- Realm de test : `src/test/resources/keycloak/demo-bank-test-realm.json`, **versionné** et
+  sans secret (client `publicClient: true` → le password grant ne réclame pas de client_secret)
+  → à ne pas confondre avec `keycloak/demo-bank-realm.json`, l'export du realm de dev, gitignoré
+  → ⚠️ aucun commentaire possible dans ce JSON : l'import Keycloak rejette tout champ inconnu
+- ⚠️ **Testcontainers 2.x n'a pas de module Keycloak utilisable** (le module communautaire est
+  écrit contre l'API 1.x) → `GenericContainer` + `--import-realm`, aucune dépendance ajoutée
 - Support de test réutilisable dans `src/test/java/.../support/` :
   - `JwtForger` — forge des JWT réellement signés en RS256 avec les claims Keycloak
   - `LocalJwksServer` — faux endpoint OIDC (découverte + JWKS) sur port aléatoire
   → ⚠️ `BookRbacIT` détient **deux** clés RSA : une publiée dans le JWKS, une jamais publiée.
      La seconde forge un token aux claims valides mais signé par une clé inconnue — sans ce
      cas, rien ne prouve que la signature est vérifiée plutôt que le contenu cru sur parole
+- ⚠️ Pour ne jouer qu'un seul test d'intégration, **ne pas** utiliser `-Dtest=` : cela écrase
+  les includes de Surefire, qui ramasse alors la classe `*IT` et court-circuite Failsafe.
+  Utiliser `-Dit.test=<Classe> -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false`
 - ⚠️ `mvn test` ne génère **pas** le rapport JaCoCo : le goal `report` est bindé sur
   la phase `verify`. Utiliser `mvn verify` (ou `mvn clean install`)
   → rapport HTML dans `target/site/jacoco/index.html`
@@ -164,9 +180,16 @@ pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le
 - ✅ `mvn verify` tourne **sans** `DB_USERNAME` / `DB_PASSWORD` (vérifié le 2026-08-18) :
   aucun test ne charge la datasource (`@WebMvcTest` + tests unitaires purs).
   Ces variables ne sont nécessaires que pour `mvn spring-boot:run`
-- ⚠️ Le projet fixe `junit.jupiter.testinstance.lifecycle.default=per_class`, ce qui
-  casse l'isolation des mocks Mockito → forcer `@TestInstance(PER_METHOD)` sur les
-  classes de test qui utilisent des mocks
+- ⚠️ Le projet fixe `junit.jupiter.testinstance.lifecycle.default=per_class`, avec **deux**
+  conséquences fâcheuses :
+  1. l'isolation des mocks Mockito est cassée → forcer `@TestInstance(PER_METHOD)` sur les
+     classes de test qui utilisent des mocks
+  2. JUnit instancie la classe **avant** les callbacks `beforeAll`, donc `SpringExtension`
+     charge le contexte (et résout `@DynamicPropertySource`) avant que `@Container` n'ait
+     démarré le conteneur → `Mapped port can only be obtained after the container is started`.
+     Un conteneur dont un `@DynamicPropertySource` lit le port mappé doit donc être démarré
+     dans un **bloc statique** (cf. `KeycloakRealmRolesIT`). `@ServiceConnection` échappe au
+     piège : son démarrage est délégué au cycle de vie de Spring Boot, pas à l'extension JUnit
 
 ## Collections de requêtes
 - `postman/Security.postman_collection.json` — versionné, 14 requêtes
