@@ -118,13 +118,14 @@ pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le
 1. Restreindre redirect URIs (actuellement *)
 2. Migrer tests vers authorization_code + PKCE (password grant déprécié OAuth 2.1)
 3. Prévoir config Docker : remplacer localhost:8081 / localhost:5433 par des noms de service réseau
-4. Test d'intégration sur la contrainte d'unicité ISBN (Testcontainers) — les tests
-   actuels simulent la DataIntegrityViolationException via Mockito, la chaîne réelle
-   Postgres → Hibernate → Spring Data n'est pas couverte
-5. Test d'intégration RBAC avec un vrai token Keycloak — les tests actuels injectent
-   les authorities via `jwt().authorities(...)`, la chaîne réelle Keycloak → JWT →
-   converter → AuthorizationFilter n'est pas couverte de bout en bout
-6. Durcir le compte admin Keycloak (encore admin/admin sur le conteneur local)
+4. ✅ Test d'intégration sur la contrainte d'unicité ISBN (`BookIsbnUniquenessIT`)
+5. ✅ Test d'intégration RBAC avec un JWT réellement signé (`BookRbacIT`)
+   → reste à couvrir : que le realm Keycloak **émette** bien le rôle dans
+      `realm_access.roles` (étape 3 du chantier, un seul test conteneurisé)
+6. `MainController.profile` construit un `Map.of(...)` avec des claims potentiellement
+   absents → `Map.of` refuse `null`, donc un token valide sans `email` ni `scope`
+   provoque un **500** au lieu d'une réponse dégradée. Repéré en écrivant `BookRbacIT`
+7. Durcir le compte admin Keycloak (encore admin/admin sur le conteneur local)
 
 ## Conventions de code
 - Java 21, Spring Boot 4, Maven
@@ -135,7 +136,20 @@ pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le
 - Git : brancher pour travailler, puis `merge --no-ff` dans master (pas de PR sur ce projet solo)
 
 ## Tests & outillage
-- 37 tests, couverture instructions **86 %** (mesuré le 2026-08-18, `mvn verify`)
+- 37 tests unitaires (Surefire) + 17 tests d'intégration (Failsafe, `*IT`), couverture
+  instructions **90,8 %** (mesuré le 2026-08-21, `mvn verify`)
+- ⚠️ **`mvn verify` exige Docker** depuis les tests d'intégration. `mvn test` reste
+  utilisable sans Docker : les `*IT` sont sous Failsafe, pas Surefire
+- Tests d'intégration (chantier `docs/plan-testcontainers.md`) :
+  - `BookIsbnUniquenessIT` — chaîne réelle Postgres 23505 → Hibernate → Spring Data
+  - `BookRbacIT` — chaîne réelle JWT signé → validation signature/`iss`/`exp` →
+    `KeycloakRealmRoleConverter` → `AuthorizationFilter` → règles `SecurityConfig`
+- Support de test réutilisable dans `src/test/java/.../support/` :
+  - `JwtForger` — forge des JWT réellement signés en RS256 avec les claims Keycloak
+  - `LocalJwksServer` — faux endpoint OIDC (découverte + JWKS) sur port aléatoire
+  → ⚠️ `BookRbacIT` détient **deux** clés RSA : une publiée dans le JWKS, une jamais publiée.
+     La seconde forge un token aux claims valides mais signé par une clé inconnue — sans ce
+     cas, rien ne prouve que la signature est vérifiée plutôt que le contenu cru sur parole
 - ⚠️ `mvn test` ne génère **pas** le rapport JaCoCo : le goal `report` est bindé sur
   la phase `verify`. Utiliser `mvn verify` (ou `mvn clean install`)
   → rapport HTML dans `target/site/jacoco/index.html`

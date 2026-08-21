@@ -22,7 +22,7 @@ La couverture de 86 % masque donc deux trous structurels, pas des lignes non tes
 | Étape | Contenu | Pourquoi dans cet ordre |
 |-------|---------|-------------------------|
 | 1 ✅ | Conteneur Postgres + test ISBN réel | Le plus simple ; valide que Testcontainers démarre sur la machine avant d'empiler le reste |
-| 2 | JWT forgés + JWKS local → scénarios RBAC | Couvre le converter et les règles de `SecurityConfig` sans conteneur |
+| 2 ✅ | JWT forgés + JWKS local → scénarios RBAC | Couvre le converter et les règles de `SecurityConfig` sans conteneur Keycloak |
 | 3 | **Un seul** test avec vrai conteneur Keycloak | Couvre le seul risque que l'étape 2 ne couvre pas |
 | 4 | Cucumber par-dessus les scénarios RBAC | Se pose sur du code déjà vert : si ça casse, c'est la glue |
 
@@ -51,6 +51,46 @@ vrai conteneur `postgres:17`. Choix faits en écrivant le test, non anticipés d
 - **Nettoyage : `TRUNCATE TABLE books RESTART IDENTITY` via `JdbcTemplate`** en `@BeforeEach`,
   conforme à la décision 5 — qui s'applique donc aussi à ce test service-level, pas
   seulement à la future suite HTTP comme le plan le laissait entendre à l'écriture.
+
+### Étape 2 — réalisée le 2026-08-21
+
+`BookRbacIT` (`src/test/java/.../controller/`), 15 tests, plus le support réutilisable
+`src/test/java/.../support/` (`JwtForger` + `LocalJwksServer`). `mvn verify` vert :
+37 tests unitaires + 17 IT, couverture instructions **90,8 %** (86 % avant l'étape).
+`KeycloakRealmRoleConverter` et `SecurityConfig` passent à **100 %** — c'était le trou visé.
+
+Choix faits en écrivant le test, non anticipés dans le plan :
+
+- ⚠️ **MockMvc suffit, `RANDOM_PORT` n'était pas nécessaire** — correction de la décision 5,
+  qui affirmait « il *faut* passer par du vrai HTTP, sinon la chaîne de filtres de sécurité
+  n'est pas traversée ». C'est faux : `@AutoConfigureMockMvc` branche `springSecurityFilterChain`
+  devant le `DispatcherServlet`, donc tous les filtres s'exécutent réellement. Ce que MockMvc
+  ne fournit pas, c'est le conteneur servlet (parsing HTTP, connecteur) — sans rapport avec
+  ce qui est testé ici. Bénéfice collatéral : la requête reste sur le thread du test, donc
+  le piège « `@Transactional` ne rollback pas » de la décision 5 ne se pose même pas. Le
+  nettoyage par TRUNCATE est conservé quand même (cohérence avec l'étape 1, et robuste si
+  un futur test passe en `RANDOM_PORT`).
+- **Conteneur Postgres présent malgré le « sans conteneur » du tableau** : ce dernier visait
+  le conteneur *Keycloak*. `@SpringBootTest` charge le contexte complet, donc JPA, donc une
+  datasource est indispensable — autant la prendre réelle, le conteneur est déjà maîtrisé.
+- **Deux clés RSA, pas une** : la seconde n'est jamais publiée dans le JWKS. Elle sert à
+  forger un token aux claims parfaits mais signé par une clé inconnue. Sans ce cas, rien ne
+  distingue « la signature est vérifiée » de « le contenu du token est cru sur parole ».
+- **Un troisième forgeur avec le même signataire mais un autre `iss`** : isole la
+  vérification de l'issuer de celle de la signature. Les deux échouent en 401, mais pour
+  des raisons différentes — un seul test ne le montrerait pas.
+- **Ce qui rend ces tests non-triviaux** : dans la même classe, `tokenWithRoles("USER")`
+  donne 200 et la clé non publiée donne 401. Si le JWKS n'était jamais joint, *tous* les
+  cas tomberaient en 401 et la classe serait verte pour la mauvaise raison. La coexistence
+  de verts discriminants et de 401 est la preuve que la chaîne est réellement exercée.
+- **`/api/hello` avec un token sans rôle → 200, quand `/api/books` → 403** : matérialise la
+  différence entre `.anyRequest().authenticated()` et une règle `hasRole`, avec le *même* token.
+
+Découverte au passage, **hors périmètre de cette étape** : `MainController.profile` construit
+un `Map.of(...)` à partir de claims potentiellement absents. `Map.of` refuse les valeurs
+`null` → un token valide sans `email` ou sans `scope` produirait un **500**, pas un 200
+dégradé. Non corrigé ici (l'étape porte sur le RBAC) ; `JwtForger` émet donc `email` et
+`scope` comme le fait Keycloak. À traiter séparément.
 
 Raison du découpage : Testcontainers et Cucumber sont deux nouveautés simultanées. En
 les introduisant ensemble, un échec a trois causes possibles (conteneur, import de realm,
@@ -114,8 +154,10 @@ ce que fait le contrôleur : la requête HTTP est traitée sur un autre thread, 
 connexion, une autre transaction. Le rollback s'exécute, ne défait rien, et le test suivant
 trouve des données parasites.
 
-Or il *faut* passer par du vrai HTTP, sinon la chaîne de filtres de sécurité n'est pas
-traversée et le RBAC n'est pas testé.
+~~Or il *faut* passer par du vrai HTTP, sinon la chaîne de filtres de sécurité n'est pas
+traversée et le RBAC n'est pas testé.~~ → **faux, corrigé à l'étape 2** : `@AutoConfigureMockMvc`
+exécute bel et bien toute la chaîne de filtres. Le piège ci-dessus reste réel, mais il ne
+concerne que `RANDOM_PORT`, qui s'est avéré inutile ici.
 
 ⚠️ Second piège, spécifique au test ISBN : il provoque **volontairement** une violation de
 contrainte. Dès qu'un statement échoue, Postgres passe la transaction en état *aborted* et
