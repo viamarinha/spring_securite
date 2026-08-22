@@ -10,9 +10,10 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 
 ## Chantier en cours
 ✅ **Terminé le 2026-08-22.** Les 4 étapes du chantier Testcontainers sont faites, et la CI
-GitHub Actions tourne. `docs/plan-testcontainers.md` a rempli son office : ses décisions
-durables sont remontées ici, il reste à décider s'il est supprimé (il est marqué jetable)
-ou conservé comme trace du raisonnement.
+GitHub Actions tourne. `docs/plan-testcontainers.md` est **conservé** malgré sa mention
+« jetable » d'origine : ses décisions durables sont remontées ici, mais lui seul garde le
+rationnel des options écartées et les deux affirmations que le chantier a démenties en
+cours de route. En cas de divergence entre les deux fichiers, **CLAUDE.md fait foi**.
 
 Prochain sujet non tranché : point 6 du travail restant (`MainController.profile` et son
 `Map.of` sur des claims potentiellement absents).
