@@ -1,7 +1,6 @@
 package com.viamarinha.security.controller;
 
 import com.nimbusds.jose.jwk.RSAKey;
-import com.viamarinha.security.dto.BookRequest;
 import com.viamarinha.security.entity.Book;
 import com.viamarinha.security.repository.BookRepository;
 import com.viamarinha.security.support.JwtForger;
@@ -13,7 +12,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -23,12 +21,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
-import tools.jackson.databind.ObjectMapper;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -50,6 +44,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 //
 // Le conteneur Postgres reste nécessaire : @SpringBootTest charge le contexte complet,
 // donc la couche JPA. C'est le conteneur *Keycloak* que cette étape évite (étape 3).
+//
+// ---------------------------------------------------------------------------------------
+// Étape 4 : la matrice rôle × action est partie en Gherkin, dans
+// src/test/resources/features/books-rbac.feature. Ne restent ici que les cas qui n'ont pas
+// de formulation métier : ce qui se joue avant le RBAC, dans la validation du token.
+//
+// ⚠️ Les DEUX verts restants sont délibérés, ne pas les migrer « pour finir le travail ».
+// Sans eux cette classe ne contiendrait plus que des échecs attendus — et un JWKS jamais
+// joint (URL cassée, serveur non démarré) la laisserait entièrement verte, tous les cas
+// tombant en 401 pour la mauvaise raison. La coexistence d'au moins un 200 et des 401 est
+// ce qui prouve que la chaîne est réellement exercée :
+//   - findAll avec le rôle USER -> 200 : le JWKS répond et le converter mappe
+//   - /api/hello sans aucun rôle -> 200 : distingue .anyRequest().authenticated()
+//     d'une règle hasRole, avec le même token que le 403 sur /api/books
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
@@ -86,25 +94,20 @@ class BookRbacIT {
     private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
-
-    @Autowired
     private BookRepository bookRepository;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private Long existingBookId;
-
     // Pas de @Transactional : nettoyage explicite, conforme à la décision 5 du plan.
     @BeforeEach
     void resetDatabase() {
         jdbcTemplate.execute("TRUNCATE TABLE books RESTART IDENTITY");
-        existingBookId = bookRepository.save(Book.builder()
+        bookRepository.save(Book.builder()
                 .title("Clean Code")
                 .author("Robert C. Martin")
                 .isbn("978-0132350884")
-                .build()).getId();
+                .build());
     }
 
     // ------------------------------------------------- 401 : validation du token lui-même
@@ -176,7 +179,7 @@ class BookRbacIT {
                 .andExpect(content().string("Bonjour andriy"));
     }
 
-    // ------------------------------------------------------- RBAC : rôles réellement mappés
+    // ------------------------------------------- Verts de contrôle (voir l'en-tête de classe)
 
     @Test
     void findAll_shouldReturn200_whenRealmRoleUserIsMappedToRoleUser() throws Exception {
@@ -184,57 +187,6 @@ class BookRbacIT {
         mockMvc.perform(authenticatedGet(FORGER.tokenWithRoles("USER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title").value("Clean Code"));
-    }
-
-    @Test
-    void create_shouldReturn201_whenUserHasRoleUser() throws Exception {
-        BookRequest request = new BookRequest("Clean Architecture", "Robert C. Martin", "978-0134494166");
-
-        mockMvc.perform(post("/api/books")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(FORGER.tokenWithRoles("USER")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.isbn").value("978-0134494166"));
-    }
-
-    @Test
-    void update_shouldReturn403_whenUserHasOnlyRoleUser() throws Exception {
-        // Le cas « marie » : authentifiée, autorisée à lire et créer, pas à modifier.
-        BookRequest request = new BookRequest("Titre modifié", "Robert C. Martin", "978-0132350884");
-
-        mockMvc.perform(put("/api/books/{id}", existingBookId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(FORGER.tokenWithRoles("USER")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void update_shouldReturn200_whenUserHasRoleAdmin() throws Exception {
-        // ADMIN est composite côté Keycloak : le token porte donc les deux rôles.
-        BookRequest request = new BookRequest("Titre modifié", "Robert C. Martin", "978-0132350884");
-
-        mockMvc.perform(put("/api/books/{id}", existingBookId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(FORGER.tokenWithRoles("USER", "ADMIN")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value("Titre modifié"));
-    }
-
-    @Test
-    void delete_shouldReturn403_whenUserHasOnlyRoleUser() throws Exception {
-        mockMvc.perform(delete("/api/books/{id}", existingBookId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(FORGER.tokenWithRoles("USER"))))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void delete_shouldReturn204_whenUserHasRoleAdmin() throws Exception {
-        mockMvc.perform(delete("/api/books/{id}", existingBookId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(FORGER.tokenWithRoles("USER", "ADMIN"))))
-                .andExpect(status().isNoContent());
     }
 
     // ---------------------------------------------------------------------------- helpers

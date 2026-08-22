@@ -9,16 +9,13 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 ## Phase actuelle : Phase 1 — Spring Security + Keycloak local
 
 ## Chantier en cours
-1. **Workflow GitHub Actions build + test** (voir Phase 2) — inséré **avant** Cucumber :
-   il se pose sur un `master` vert, donc une CI rouge est imputable au workflow, sans
-   ambiguïté. L'ordre inverse donnerait deux causes possibles à un échec
-2. Tests d'intégration Testcontainers, **étape 4 (Cucumber)** → voir
-   `docs/plan-testcontainers.md` pour les décisions et leur rationnel. Fichier jetable,
-   à supprimer une fois le chantier fini
-   → périmètre arbitré le 2026-08-21 : la matrice RBAC migre en `Scenario Outline` et sort
-      de `BookRbacIT`, qui garde les 401/403 **plus deux verts de contrôle**. Sans eux, tous
-      les cas restants seraient des échecs attendus et la classe serait verte pour la
-      mauvaise raison (même argument qu'à l'étape 2 du plan)
+✅ **Terminé le 2026-08-22.** Les 4 étapes du chantier Testcontainers sont faites, et la CI
+GitHub Actions tourne. `docs/plan-testcontainers.md` a rempli son office : ses décisions
+durables sont remontées ici, il reste à décider s'il est supprimé (il est marqué jetable)
+ou conservé comme trace du raisonnement.
+
+Prochain sujet non tranché : point 6 du travail restant (`MainController.profile` et son
+`Map.of` sur des claims potentiellement absents).
 
 ## Stack technique
 - Java 21, Spring Boot 4, Maven
@@ -134,9 +131,9 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
    absents → `Map.of` refuse `null`, donc un token valide sans `email` ni `scope`
    provoque un **500** au lieu d'une réponse dégradée. Repéré en écrivant `BookRbacIT`
 7. Durcir le compte admin Keycloak (encore admin/admin sur le conteneur local)
-8. **Workflow GitHub Actions build + test** — c'est le **prochain** chantier, malgré sa
-   position en fin de liste : les numéros ne sont pas réordonnés parce que
-   `docs/plan-testcontainers.md` référence « les points 4 et 5 ». Détail en Phase 2
+8. ✅ **Workflow GitHub Actions build + test** (2026-08-22) — `mvn verify` sur
+   `ubuntu-latest`, vert au premier run. Confirme que la suite passe sur un clone neuf,
+   ce qui n'était jusque-là qu'une hypothèse. Détail en Phase 2
 
 ## Conventions de code
 - Java 21, Spring Boot 4, Maven
@@ -155,18 +152,50 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
      vraie barrière est voulue, c'est le moment où les PR deviennent utiles
 
 ## Tests & outillage
-- 37 tests unitaires (Surefire) + 20 tests d'intégration (Failsafe, `*IT`), couverture
-  instructions **90,8 %** (mesuré le 2026-08-21, `mvn verify`, build complet ~1 min 20)
+- 37 tests unitaires (Surefire) + 21 tests d'intégration (Failsafe, `*IT`), couverture
+  instructions **90,8 %** (mesuré le 2026-08-22, `mvn verify`, build complet ~1 min 56)
 - ⚠️ **`mvn verify` exige Docker** depuis les tests d'intégration : il démarre Postgres **et**
   Keycloak. `mvn test` reste utilisable sans Docker : les `*IT` sont sous Failsafe, pas Surefire
 - Tests d'intégration (chantier `docs/plan-testcontainers.md`) :
   - `BookIsbnUniquenessIT` — chaîne réelle Postgres 23505 → Hibernate → Spring Data
   - `BookRbacIT` — chaîne réelle JWT signé → validation signature/`iss`/`exp` →
-    `KeycloakRealmRoleConverter` → `AuthorizationFilter` → règles `SecurityConfig`
+    `KeycloakRealmRoleConverter` → `AuthorizationFilter` → règles `SecurityConfig`.
+    Depuis le passage à Cucumber, ne garde que les cas sans formulation métier (401/403)
+    → ⚠️ **plus deux verts délibérés** (`GET /api/books` en USER, `/api/hello` sans rôle).
+       Ne pas les migrer « pour finir le travail » : sans eux la classe ne contiendrait que
+       des échecs attendus, et un JWKS jamais joint la laisserait verte, tous les cas
+       tombant en 401 pour la mauvaise raison
   - `KeycloakRealmRolesIT` — le seul test à démarrer un vrai Keycloak. Vérifie que le realm
     **émet** bien les rôles dans `realm_access.roles` (et le composite ADMIN → USER), ce que
     les JWT forgés de `BookRbacIT` ne peuvent pas prouver : ils testent le code contre *notre
     idée* de ce que Keycloak produit
+  - `BookRbacCucumberIT` — la matrice RBAC en Gherkin (`src/test/resources/features/`),
+    6 scénarios issus d'une seule table d'exemples. La table RBAC ci-dessus cesse d'être une
+    documentation qu'on espère à jour : ajouter une règle, c'est ajouter une ligne
+
+## Cucumber (2026-08-22)
+- Glue dans `src/test/java/.../cucumber/` : `BookRbacCucumberIT` (suite JUnit Platform),
+  `CucumberSpringConfiguration` (le contexte, repéré par `@CucumberContextConfiguration`),
+  `BookRbacStepDefinitions` (les pas)
+- ⚠️ **`@Testcontainers` / `@Container` ne fonctionnent PAS sous le moteur Cucumber** : ce
+  sont des extensions JUnit **Jupiter**, que ce moteur n'exécute pas. Annoté, un conteneur
+  ne démarre jamais → `static { POSTGRES.start(); }`
+  → la ligne de partage à retenir : **TestContext Framework oui, extensions Jupiter non**.
+     `@ServiceConnection` et `@DynamicPropertySource` marchent, `cucumber-spring` passant
+     par le TestContext comme n'importe quel test Spring
+  → troisième manifestation du même genre de piège, après l'isolation Mockito et l'ordre
+     des callbacks en lifecycle PER_CLASS
+- **Gherkin en français, annotations `@Given`/`@When`/`@Then` en anglais** : les deux langues
+  sont indépendantes, Cucumber ne regarde que l'expression de l'annotation
+- ⚠️ `@SelectPackages("features")` et non `@SelectClasspathResource` : un répertoire du
+  classpath est un « package » pour JUnit, sinon Cucumber avertit à chaque exécution
+- ⚠️ Le suffixe `IT` de la suite n'est pas décoratif : il la place hors des includes de
+  Surefire (`*Test`). Sans lui, `mvn test` démarrerait un conteneur Postgres et cesserait
+  d'être utilisable sans Docker — invariant vérifié le 2026-08-22
+- ⚠️ La table d'exemples ne contient jamais `ADMIN` seul, toujours `USER,ADMIN` : c'est le
+  composite Keycloak rendu visible. Une ligne `ADMIN` seule décrirait un token inexistant
+- ⚠️ Ne pas juger cette étape au delta de couverture (90,8 % avant comme après) : elle ne
+  couvre aucune ligne neuve. Ce qu'elle change est la lisibilité de règles déjà testées
 - ⚠️ Ne pas juger `KeycloakRealmRolesIT` au delta de couverture : il n'en apporte **aucun**
   (90,8 % avant comme après), car il retraverse des lignes déjà couvertes. Le risque qu'il
   couvre — la conformité realm ↔ converter — n'est pas mesurable par JaCoCo
@@ -254,6 +283,7 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 - [x] Rôles realm USER/ADMIN dans Keycloak (ADMIN composite → inclut USER)
 - [x] JwtAuthenticationConverter : realm_access.roles → authorities ROLE_*
 - [x] RBAC sur /api/books (lecture+création USER · modification+suppression ADMIN)
+- [x] Tests d'intégration Testcontainers (Postgres, JWT forgés, vrai Keycloak) + Cucumber
 - [ ] Migrer vers authorization_code + PKCE
 
 ### Phase 2 — CI, Docker, Azure
@@ -262,7 +292,8 @@ le job build+test n'a besoin d'aucun `Dockerfile` applicatif, seulement du démo
 runner (pour Testcontainers). Seul le job *deploy* dépend de l'image. Enchaîner dans l'ordre
 inverse retarderait le filet de sécurité sans aucune raison technique.
 
-- [ ] Workflow GitHub Actions **build + test** — `mvn verify` sur `ubuntu-latest`
+- [x] Workflow GitHub Actions **build + test** — `mvn verify` sur `ubuntu-latest`
+  (`.github/workflows/build.yml`, vert au premier run le 2026-08-22, ~2 min)
   - déclencheurs : push sur `master`, `develop`, `feat/**`, `fix/**` + `workflow_dispatch`
   - Temurin 21, cache Maven, rapport JaCoCo en artefact
   - **aucun secret** : `mvn verify` tourne sans `DB_USERNAME`/`DB_PASSWORD` (vérifié le
