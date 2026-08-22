@@ -24,7 +24,7 @@ La couverture de 86 % masque donc deux trous structurels, pas des lignes non tes
 | 1 ✅ | Conteneur Postgres + test ISBN réel | Le plus simple ; valide que Testcontainers démarre sur la machine avant d'empiler le reste |
 | 2 ✅ | JWT forgés + JWKS local → scénarios RBAC | Couvre le converter et les règles de `SecurityConfig` sans conteneur Keycloak |
 | 3 ✅ | **Un seul** test avec vrai conteneur Keycloak | Couvre le seul risque que l'étape 2 ne couvre pas |
-| 4 | Cucumber par-dessus les scénarios RBAC | Se pose sur du code déjà vert : si ça casse, c'est la glue |
+| 4 ✅ | Cucumber par-dessus les scénarios RBAC | Se pose sur du code déjà vert : si ça casse, c'est la glue |
 
 ⚠️ **Un workflow GitHub Actions build + test s'intercale avant l'étape 4** (décidé le
 2026-08-21, voir Phase 2 de CLAUDE.md). Même argument que la colonne de droite ci-dessus,
@@ -177,6 +177,49 @@ Choix faits en écrivant le test, non anticipés dans le plan :
 Raison du découpage : Testcontainers et Cucumber sont deux nouveautés simultanées. En
 les introduisant ensemble, un échec a trois causes possibles (conteneur, import de realm,
 glue Cucumber) sans moyen de les distinguer.
+
+### Étape 4 — réalisée le 2026-08-22
+
+`books-rbac.feature` (6 scénarios / 30 pas) plus la glue dans
+`src/test/java/.../cucumber/` : `BookRbacCucumberIT` (suite), `CucumberSpringConfiguration`
+(contexte) et `BookRbacStepDefinitions`. `BookRbacIT` tombe de 15 à 10 tests.
+`mvn verify` vert : 37 unitaires + **21** IT, build complet ~1 min 56.
+
+⚠️ **Couverture inchangée : 90,8 %**, aux 48 instructions manquées près — exactement comme
+à l'étape 3, et pour la même raison. Deuxième étape consécutive dont le bénéfice n'est pas
+mesurable par JaCoCo : ici ce n'est pas un risque qui est couvert, c'est la *lisibilité* de
+règles qui étaient déjà testées.
+
+Choix faits en écrivant les scénarios, non anticipés dans le plan :
+
+- ⚠️ **`@Testcontainers` et `@Container` ne fonctionnent pas sous le moteur Cucumber** — ce
+  sont des extensions JUnit **Jupiter**, et les scénarios ne tournent pas sur Jupiter.
+  Annoté, le conteneur ne démarre tout simplement jamais. D'où un `static { POSTGRES.start(); }`,
+  soit la même conclusion qu'à l'étape 3 atteinte par un chemin différent : là c'était
+  l'ordre des callbacks en lifecycle PER_CLASS, ici c'est le moteur d'exécution.
+  → `@ServiceConnection` et `@DynamicPropertySource` continuent de marcher : ils relèvent du
+     TestContext Framework, que `cucumber-spring` utilise comme n'importe quel test Spring.
+     C'est la ligne de partage à retenir — **TestContext oui, extensions Jupiter non**
+- **Gherkin en français, annotations de glue en anglais** : les deux langues sont
+  indépendantes, Cucumber confronte le texte du pas à l'expression de l'annotation sans
+  regarder le mot-clé. Les annotations localisées (`io.cucumber.java.fr.*`) existent mais
+  n'apportent rien et multiplient les noms à orthographier exactement.
+- **La table d'exemples ne contient jamais `ADMIN` seul**, toujours `USER,ADMIN` : c'est le
+  composite Keycloak rendu visible. Une colonne `ADMIN` seule décrirait un token que le
+  realm n'émet pas.
+- ⚠️ **`@SelectPackages("features")`, pas `@SelectClasspathResource`** : un répertoire du
+  classpath est un « package » pour JUnit, et Cucumber émet sinon un avertissement à chaque
+  exécution.
+- **Un `default -> throw` dans le `switch` des actions** : un libellé inconnu dans la table
+  doit casser bruyamment. Sans lui, le pas ne ferait rien et l'échec surviendrait au pas
+  suivant sur un `response` nul, loin de la vraie cause.
+- **Invariant vérifié explicitement** : `mvn test` reste à 37 tests, sans Docker. Le suffixe
+  `IT` de la suite la place hors des includes de Surefire (`*Test`) — sans quoi les
+  scénarios auraient démarré un conteneur Postgres dès `mvn test`.
+- ⚠️ **Ce que Cucumber n'apporte pas ici** : aucune couverture neuve, et un contexte Spring
+  de plus (donc un quatrième conteneur Postgres, ~5 s). Ce qu'il apporte : la table RBAC de
+  CLAUDE.md cesse d'être une documentation qu'on espère à jour pour devenir la source
+  exécutée. Ajouter une règle, c'est ajouter une ligne au tableau.
 
 ## Décisions et rationnel
 
