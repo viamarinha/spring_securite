@@ -1,0 +1,80 @@
+# CI build + test — Phase 2 de CLAUDE.md.
+#
+# Vérifie enfin l'hypothèse posée par la décision 3 de docs/plan-testcontainers.md : que la
+# suite passe sur un clone neuf, et pas seulement sur le poste de dev. C'est la raison d'être
+# de ce workflow, avant même la dockerisation de l'application.
+#
+# Aucun secret n'est nécessaire :
+#   - `mvn verify` tourne sans DB_USERNAME/DB_PASSWORD (aucun test ne charge la datasource
+#     de application.yml : Testcontainers fournit la sienne via @ServiceConnection)
+#   - le realm de test (src/test/resources/keycloak/demo-bank-test-realm.json) est versionné
+#     et sans secret, son client étant public
+#
+# Docker est présent sur ubuntu-latest, donc Testcontainers démarre Postgres, Keycloak et
+# Ryuk sans aucun réglage. C'est tout ce dont le job a besoin : il ne construit AUCUNE image
+# de l'application — ça, c'est le job deploy, qui viendra après la dockerisation.
+name: build
+
+on:
+  push:
+    branches: [master, develop, 'feat/**', 'fix/**']
+    # Ce projet est très documenté : un push qui ne touche QUE de la doc ne mérite pas
+    # 5 minutes de runner. paths-ignore ne saute le run que si *tous* les fichiers modifiés
+    # correspondent — un commit mêlant code et doc déclenche donc bien la CI.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'postman/**'
+      - 'requests/**'
+      - '.gitignore'
+  workflow_dispatch:
+
+# Repo privé sur GitHub Free : 2 000 minutes/mois. Un push qui en suit un autre rend le run
+# précédent sans intérêt — autant l'annuler plutôt que de payer les deux.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # ⚠️ Garde-fou de quota, pas de confort : le timeout par défaut d'un job est de 6 heures.
+    # Un conteneur qui ne démarre jamais brûlerait 360 minutes sur 2 000. Le build local
+    # prend ~1 min 20 ; 20 minutes laissent large pour le pull des images à froid.
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Temurin 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          # Met en cache ~/.m2/repository, indexé sur le hash du pom.xml.
+          cache: maven
+
+      # --batch-mode : pas de prompt interactif. --no-transfer-progress : sans lui, chaque
+      # artefact téléchargé écrit une ligne de progression, ce qui noie les logs utiles.
+      - name: mvn verify
+        run: mvn --batch-mode --no-transfer-progress verify
+
+      # if: always() — ces rapports servent surtout quand le build ÉCHOUE. Sans ce garde,
+      # l'étape serait sautée précisément dans le cas où on en a besoin.
+      - name: Publier les rapports de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          if-no-files-found: warn
+
+      - name: Publier le rapport JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-jacoco
+          path: target/site/jacoco/
+          if-no-files-found: warn
