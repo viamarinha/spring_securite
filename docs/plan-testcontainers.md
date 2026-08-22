@@ -1,7 +1,14 @@
 # Chantier : tests d'intégration avec Testcontainers (+ Cucumber)
 
-> Document **de travail**, à supprimer une fois le chantier terminé.
-> L'état stable du projet reste dans `CLAUDE.md` — ne rien dupliquer ici.
+> ✅ **Chantier terminé le 2026-08-22** (4 étapes sur 4).
+> Ce document était annoncé comme jetable ; il est finalement **conservé comme trace du
+> raisonnement**. Les décisions durables sont remontées dans `CLAUDE.md`, qui reste la
+> référence de l'état du projet — en cas de divergence, c'est `CLAUDE.md` qui fait foi.
+>
+> Ce qu'on ne trouve que là : le rationnel des options **écartées**, et deux affirmations
+> que le chantier a lui-même démenties en cours de route (la nécessité de `RANDOM_PORT` à la
+> décision 5, et le renommage supposé du cœur de Testcontainers 2.x). C'est ce qui justifie
+> de le garder : un plan qui ne consigne que ses succès ne réapprend rien.
 
 Ouvert le 2026-08-19. Couvre les points 4 et 5 du « Travail restant » de CLAUDE.md.
 
