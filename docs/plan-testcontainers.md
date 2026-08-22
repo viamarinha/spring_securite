@@ -26,6 +26,30 @@ La couverture de 86 % masque donc deux trous structurels, pas des lignes non tes
 | 3 ✅ | **Un seul** test avec vrai conteneur Keycloak | Couvre le seul risque que l'étape 2 ne couvre pas |
 | 4 | Cucumber par-dessus les scénarios RBAC | Se pose sur du code déjà vert : si ça casse, c'est la glue |
 
+⚠️ **Un workflow GitHub Actions build + test s'intercale avant l'étape 4** (décidé le
+2026-08-21, voir Phase 2 de CLAUDE.md). Même argument que la colonne de droite ci-dessus,
+appliqué à la CI : elle se pose sur un `master` vert, donc une CI rouge est imputable au
+workflow seul. Ajouter Cucumber d'abord donnerait deux causes possibles à un échec.
+
+### Périmètre de l'étape 4 — arbitré le 2026-08-21
+
+Cucumber ne **s'ajoute** pas aux scénarios RBAC, il en **reprend** une partie :
+
+- la matrice `rôle × méthode → statut` part en `Scenario Outline` — c'est là que le tableau
+  Gherkin bat six méthodes JUnit écrites à la main, et il redit exactement la table RBAC de
+  CLAUDE.md, en exécutable
+- les cas 401 (signature d'une clé non publiée, mauvais `iss`, `exp`, non-JWT) **restent en
+  Java** : « clé absente du JWKS » n'est pas du langage métier, le passer en Gherkin le
+  transformerait en DSL technique sans lecteur
+- ⚠️ `BookRbacIT` garde **deux verts de contrôle** (`GET /api/books` en USER → 200, et
+  `/api/hello` sans rôle → 200). Sans eux, la classe ne contiendrait plus que des échecs
+  attendus : un JWKS jamais joint la laisserait verte, exactement le piège identifié à
+  l'étape 2. Ce recouvrement avec la feature est délibéré, pas un oubli
+
+Écarté : dupliquer les 15 scénarios en Gherkin (deux suites sur le même risque, qui
+divergent au premier changement de règle sans que rien ne le signale) ; et tout migrer en
+Gherkin (supprimerait `BookRbacIT` et ses cas cryptographiques).
+
 ### Étape 1 — réalisée le 2026-08-20
 
 `BookIsbnUniquenessIT` (`src/test/java/.../service/`), 2 tests, `mvn verify` vert avec un
@@ -194,6 +218,11 @@ GitHub Actions en Phase 2.
 → Créer un realm de test réduit au nécessaire (le client, les rôles USER/ADMIN, deux users),
 sans secret réel. Artefact jetable, donc versionnable. Bénéfice pédagogique : il documente
 la configuration Keycloak minimale exigée par l'application.
+
+⚠️ **Cette décision repose sur une hypothèse encore non vérifiée** : que la suite passe sur
+un clone neuf, « comme dans GitHub Actions en Phase 2 ». À ce jour rien ne le prouve — elle
+n'a jamais tourné ailleurs que sur le poste de dev, et chaque test ajouté empile du code sur
+cette hypothèse. C'est l'argument principal pour avancer la CI avant l'étape 4.
 
 ### 4. Schéma généré par Hibernate, aucun DDL écrit à la main
 
