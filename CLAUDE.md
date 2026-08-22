@@ -9,8 +9,16 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 ## Phase actuelle : Phase 1 — Spring Security + Keycloak local
 
 ## Chantier en cours
-Tests d'intégration Testcontainers (+ Cucumber) → voir `docs/plan-testcontainers.md`
-pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le chantier fini.
+1. **Workflow GitHub Actions build + test** (voir Phase 2) — inséré **avant** Cucumber :
+   il se pose sur un `master` vert, donc une CI rouge est imputable au workflow, sans
+   ambiguïté. L'ordre inverse donnerait deux causes possibles à un échec
+2. Tests d'intégration Testcontainers, **étape 4 (Cucumber)** → voir
+   `docs/plan-testcontainers.md` pour les décisions et leur rationnel. Fichier jetable,
+   à supprimer une fois le chantier fini
+   → périmètre arbitré le 2026-08-21 : la matrice RBAC migre en `Scenario Outline` et sort
+      de `BookRbacIT`, qui garde les 401/403 **plus deux verts de contrôle**. Sans eux, tous
+      les cas restants seraient des échecs attendus et la classe serait verte pour la
+      mauvaise raison (même argument qu'à l'étape 2 du plan)
 
 ## Stack technique
 - Java 21, Spring Boot 4, Maven
@@ -126,6 +134,9 @@ pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le
    absents → `Map.of` refuse `null`, donc un token valide sans `email` ni `scope`
    provoque un **500** au lieu d'une réponse dégradée. Repéré en écrivant `BookRbacIT`
 7. Durcir le compte admin Keycloak (encore admin/admin sur le conteneur local)
+8. **Workflow GitHub Actions build + test** — c'est le **prochain** chantier, malgré sa
+   position en fin de liste : les numéros ne sont pas réordonnés parce que
+   `docs/plan-testcontainers.md` référence « les points 4 et 5 ». Détail en Phase 2
 
 ## Conventions de code
 - Java 21, Spring Boot 4, Maven
@@ -133,7 +144,15 @@ pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le
 - Logs : SLF4J uniquement, jamais System.out
 - Commits : conventional commits (feat:, fix:, refactor:, docs:)
 - Pas de secrets dans le code ou fichiers versionnés
-- Git : brancher pour travailler, puis `merge --no-ff` dans master (pas de PR sur ce projet solo)
+- Git (depuis le 2026-08-21) : `feat/*` ou `fix/*` → merge dans **`develop`** → push →
+  CI verte → `merge --no-ff` dans `master`. Toujours pas de PR sur ce projet solo
+  → ⚠️ `develop` existe pour que la CI tourne **avant** que master soit touché. Sans PR,
+     il n'y a aucun autre point d'interception entre le merge et master : une CI déclenchée
+     sur le seul push de master n'annoncerait la casse qu'une fois master déjà cassé,
+     en local *et* sur origin
+  → ⚠️ rien ne l'impose **mécaniquement** : les branch protections GitHub s'appuient sur
+     les checks d'une PR. C'est donc de la discipline, pas une barrière. Le jour où une
+     vraie barrière est voulue, c'est le moment où les PR deviennent utiles
 
 ## Tests & outillage
 - 37 tests unitaires (Surefire) + 20 tests d'intégration (Failsafe, `*IT`), couverture
@@ -237,10 +256,23 @@ pour les décisions et leur rationnel. Fichier jetable, à supprimer une fois le
 - [x] RBAC sur /api/books (lecture+création USER · modification+suppression ADMIN)
 - [ ] Migrer vers authorization_code + PKCE
 
-### Phase 2 — Docker + GitHub Actions + Azure
+### Phase 2 — CI, Docker, Azure
+⚠️ **La CI passe avant la dockerisation**, contrairement à l'ordre initial de cette phase :
+le job build+test n'a besoin d'aucun `Dockerfile` applicatif, seulement du démon Docker du
+runner (pour Testcontainers). Seul le job *deploy* dépend de l'image. Enchaîner dans l'ordre
+inverse retarderait le filet de sécurité sans aucune raison technique.
+
+- [ ] Workflow GitHub Actions **build + test** — `mvn verify` sur `ubuntu-latest`
+  - déclencheurs : push sur `master`, `develop`, `feat/**`, `fix/**` + `workflow_dispatch`
+  - Temurin 21, cache Maven, rapport JaCoCo en artefact
+  - **aucun secret** : `mvn verify` tourne sans `DB_USERNAME`/`DB_PASSWORD` (vérifié le
+    2026-08-18), et le realm de test est versionné sans secret
+  - compter 4-6 min à froid, le pull de `keycloak:26.6.4` et `postgres:17` domine
+  - → vérifie enfin l'hypothèse de la décision 3 de `docs/plan-testcontainers.md` : que la
+    suite passe ailleurs que sur le poste de dev. À ce jour rien ne le prouve
 - [ ] Dockeriser Spring Boot
 - [ ] Régler config réseau Keycloak (localhost → service name)
-- [ ] Pipeline GitHub Actions (build, test, deploy)
+- [ ] Étendre le workflow au deploy
 - [ ] Déployer sur Azure (App Service ou Container Apps)
 
 ### Phase 3 — IA Générative + RAG
