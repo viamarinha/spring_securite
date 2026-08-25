@@ -50,8 +50,8 @@ postman/*.postman_environment.json
 
 ### Exports Keycloak (le realm contient le secret de spring-api-client en clair) ###
 keycloak/*.json
+keycloak/dev-credentials.txt
 
 ### Variables d'environnement locales (DB_USERNAME / DB_PASSWORD) ###
 .env
 .env.*
-!.env.example

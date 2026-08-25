@@ -9,6 +9,10 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 ## Phase actuelle : Phase 1 — Spring Security + Keycloak local
 
 ## Chantier en cours
+✅ **Profils Spring dev/prod + lancement VS Code — terminé le 2026-08-25.** `application.yml`
+ne décrivait qu'un seul environnement, valeurs de dev en dur. Découpé en commun / `-dev` /
+`-prod`, profil `dev` actif par défaut. Détail dans la section « Profils Spring & lancement ».
+
 ✅ **Chantier OpenAPI + Swagger UI en client PKCE — terminé le 2026-08-24.** Prépare l'API
 à recevoir l'UI Angular (qui vivra dans un **dépôt séparé**), sans écrire de front : le
 contrat OpenAPI est versionné dans `api/openapi.json`, et Swagger UI devient le premier
@@ -20,11 +24,14 @@ ses décisions durables sont remontées ici, mais lui seul garde le rationnel de
 écartées et les deux affirmations que le chantier a démenties en cours de route.
 En cas de divergence entre les fichiers, **CLAUDE.md fait foi**.
 
-⚠️ **Point bloquant repéré le 2026-08-24** : le mot de passe de `andriy` dans le realm de dev
-n'est **pas** `password`, contrairement à ce que ce fichier affirmait. Vérifié sans ambiguïté
-(Keycloak répond « Invalid username or password », protection brute force désactivée et
-0 échec enregistré, donc aucun verrouillage en cause). Le flow PKCE n'a donc pas pu être
-joué de bout en bout en ligne de commande — tout le reste de la chaîne est vérifié.
+✅ **Point bloquant du 2026-08-24 clos le 2026-08-25** — le mot de passe de `andriy` est
+`password`. L'explication n'est ni un changement ni une erreur de note : **l'environnement
+où ce mot de passe vivait n'existe plus**. Le projet a changé de machine (Linux Mint), et
+sur celle-ci `docker ps -a` ne montrait aucun conteneur, `docker volume ls` aucun volume.
+Le realm a donc été reconstruit de zéro, et le mot de passe posé délibérément.
+→ leçon durable : ce qui est gitignoré (le realm, ses secrets, `.env`) **ne suit pas le
+   clone**. Un poste neuf n'hérite que du code. D'où la section « Reconstruire
+   l'environnement de dev » plus bas.
 
 ## Stack technique
 - Java 21, Spring Boot 4, Maven
@@ -43,30 +50,40 @@ joué de bout en bout en ligne de commande — tout le reste de la chaîne est v
 - ✅ Realm demo-bank créé et fonctionnel
 - ✅ Endpoint OIDC vérifié : http://localhost:8081/realms/demo-bank/.well-known/openid-configuration
 - ✅ Client spring-api-client configuré (Standard flow + Direct access grants)
-- ⚠️ Utilisateur test : andriy / andriy@test.com — **le mot de passe n'est PAS `password`**
-  (vérifié le 2026-08-24 : Keycloak répond « Invalid username or password », sans verrouillage
-  brute force en cause). Cette ligne l'affirmait depuis le 2026-08-16 : soit il a été changé
-  depuis, soit il n'a jamais été celui-là. Le noter ici quand il sera retrouvé
+- ✅ Utilisateurs test : `andriy` / `password` (ADMIN) · `marie` / `password` (USER)
+  → posés par le realm reconstruit le 2026-08-25, donc **certains** cette fois.
+     Triviaux et assumés : realm local, jamais exposé
+  → tous les identifiants du Keycloak local sont dans `keycloak/dev-credentials.txt`
+     (gitignoré, `chmod 600`) : console admin, les deux utilisateurs, le client_secret
 - ✅ Password grant vérifié (HTTP 200, access_token + refresh_token OK)
-- ⚠️ Compte admin Keycloak encore temporaire → à durcir
+- ✅ **Compte admin durci (2026-08-25)** — plus d'`admin/admin` : mot de passe aléatoire de
+  24 caractères, posé via `KC_BOOTSTRAP_ADMIN_PASSWORD` au lancement du conteneur
+  → ⚠️ `KC_BOOTSTRAP_ADMIN_*` et non `KEYCLOAK_ADMIN_*` : les seconds sont dépréciés en 26.x
 - ✅ **redirect URIs restreintes (2026-08-24)** — le `*` a disparu des deux clients :
   · `swagger-ui` → `http://localhost:8080/swagger-ui/oauth2-redirect.html`
   · `spring-api-client` → `http://localhost:8080/login/oauth2/code/*`, `webOrigins` sur :8080
   → contre-épreuve faite : une `redirect_uri` non déclarée est rejetée en **400** par
      l'endpoint d'autorisation, celle déclarée passe en **302**
   → sans effet sur le password grant, qui ne consulte jamais les redirect URIs
-- ✅ **Client `swagger-ui` (2026-08-24)** : public (`publicClient: true`), standard flow seul,
+- ✅ **Client `swagger-ui`** : public (`publicClient: true`), standard flow seul,
   `directAccessGrants` désactivé, attribut `pkce.code.challenge.method = S256`
-  → ⚠️ créé **à la main** dans le conteneur, et `keycloak/*.json` est gitignoré : après un
-     `docker rm`, ce client est à recréer en même temps que le realm
+  → contre-épreuve faite le 2026-08-25 : un password grant sur ce client est refusé en
+     `unauthorized_client — Client not allowed for direct access grants`
+  → il n'est **plus créé à la main** : il fait partie de `keycloak/demo-bank-realm.json`,
+     importé au démarrage du conteneur. Le fichier reste gitignoré (il porte le secret du
+     client confidentiel), mais il est désormais reproductible
 - ✅ Rôles realm USER et ADMIN créés (2026-08-18)
   → **ADMIN est un rôle composite qui inclut USER** : un administrateur porte donc
      les deux rôles dans `realm_access.roles`, et passe les règles `hasRole("USER")`
 - ✅ Utilisateurs de test : andriy → ADMIN (donc USER aussi) · marie → USER seul
   → marie sert précisément à vérifier les 403 sur PUT/DELETE
-- ✅ Exports du realm dans `keycloak/` (demo-bank-realm.json, demo-bank-users.json)
-  → **gitignorés** : l'export du realm contient le client_secret de spring-api-client
-     en clair. À réimporter manuellement après un `docker rm` du conteneur
+- ✅ `keycloak/demo-bank-realm.json` — **le realm de dev complet** : rôles, composite,
+  les deux utilisateurs, les deux clients. Monté en lecture seule dans le conteneur et
+  importé par `--import-realm` au démarrage
+  → **gitignoré** (`keycloak/*.json`) : il contient le client_secret en clair
+  → ⚠️ conséquence directe : un clone neuf ne l'a pas. Voir « Reconstruire l'environnement »
+  → ⚠️ import en stratégie `IGNORE_EXISTING` : modifier ce fichier et redémarrer le conteneur
+     **ne change rien** si le realm existe déjà. Il faut un `docker rm` du conteneur
 
 ## État Spring Boot
 - ✅ issuer-uri configuré : http://localhost:8081/realms/demo-bank
@@ -78,6 +95,10 @@ joué de bout en bout en ligne de commande — tout le reste de la chaîne est v
 - ✅ Indentation YAML corrigée (le bloc datasource était sous logging au lieu de spring)
 - ✅ Identifiants DB externalisés : `${DB_USERNAME}` / `${DB_PASSWORD}` (2026-08-18)
   → les définir dans l'environnement avant `mvn spring-boot:run`, sinon échec au démarrage
+  → depuis le 2026-08-25, un lancement par VS Code les lit dans `.env` (section « Profils
+     Spring & lancement »)
+- ✅ **Profils `dev` / `prod`** (2026-08-25) : `application.yml` ne porte plus que le commun,
+  l'issuer-uri et la datasource vivent dans `application-dev.yml` / `application-prod.yml`
 - ✅ `KeycloakRealmRoleConverter` + `JwtAuthenticationConverter` (2026-08-18)
   → mappe `realm_access.roles` en authorities `ROLE_*`, **sans perdre** les `SCOPE_*`
      produits par le `JwtGrantedAuthoritiesConverter` par défaut
@@ -143,6 +164,11 @@ joué de bout en bout en ligne de commande — tout le reste de la chaîne est v
   → il masque le conteneur Docker et provoque un faux « authentification échouée
      pour l'utilisateur demo » (c'est le PG 13 qui répond, il n'a pas ce rôle)
   → d'où le choix du port 5433 ; ne pas revenir à 5432
+  → ⚠️ **spécifique à l'ancien poste Windows** : sur la machine Linux (2026-08-25) 5432 est
+     libre. Le projet reste néanmoins sur **5433**, qui est ce que référence
+     `application-dev.yml` — changer pour un gain nul créerait une divergence de plus
+- ✅ Conteneur recréé le 2026-08-25 sur la machine Linux, avec `--restart unless-stopped`
+  (il repart au boot) et un mot de passe aléatoire stocké dans `.env`
 - ✅ Entité `Book` (books) + `BookRepository extends JpaRepository<Book, Long>`
 - ✅ `ddl-auto: update` → le schéma est généré par Hibernate (pas de migration Flyway/Liquibase)
 - ⚠️ `Book.isbn` porte `@Column(unique = true)` : un doublon remonte en
@@ -163,6 +189,9 @@ joué de bout en bout en ligne de commande — tout le reste de la chaîne est v
    → ⚠️ ne pas oublier `app.openapi.oidc-issuer-uri` : il se réfère par défaut à
       `spring.security.oauth2.resourceserver.jwt.issuer-uri`, donc une seule valeur à changer,
       mais l'URL figée dans `api/openapi.json` devra être régénérée
+   → **le véhicule existe depuis le 2026-08-25** : ce sera un `application-docker.yml` à côté
+      des profils dev/prod, et non une modification d'`application.yml`. `application-prod.yml`
+      montre déjà la forme visée — aucune URL en dur, tout depuis l'environnement
 4. ✅ Test d'intégration sur la contrainte d'unicité ISBN (`BookIsbnUniquenessIT`)
 5. ✅ Test d'intégration RBAC avec un JWT réellement signé (`BookRbacIT`)
    → ✅ complété par `KeycloakRealmRolesIT` (étape 3) : le realm émet bien le rôle dans
@@ -175,7 +204,8 @@ joué de bout en bout en ligne de commande — tout le reste de la chaîne est v
       projet dans ce cas. D'où `MainControllerTest` (5 tests)
    → contre-épreuve faite : le test « token sans email ni scope » relancé contre l'ancien
       `Map.of` échoue bien en `NullPointerException`, et lui seul
-7. Durcir le compte admin Keycloak (encore admin/admin sur le conteneur local)
+7. ✅ **Compte admin Keycloak durci (2026-08-25)** — mot de passe aléatoire de 24 caractères
+   au lieu d'`admin/admin`, dans `keycloak/dev-credentials.txt`
 8. ✅ **Workflow GitHub Actions build + test** (2026-08-22) — `mvn verify` sur
    `ubuntu-latest`, vert au premier run. Confirme que la suite passe sur un clone neuf,
    ce qui n'était jusque-là qu'une hypothèse. Détail en Phase 2
@@ -275,6 +305,12 @@ joué de bout en bout en ligne de commande — tout le reste de la chaîne est v
 - ✅ `mvn verify` tourne **sans** `DB_USERNAME` / `DB_PASSWORD` (vérifié le 2026-08-18) :
   aucun test ne charge la datasource (`@WebMvcTest` + tests unitaires purs).
   Ces variables ne sont nécessaires que pour `mvn spring-boot:run`
+- ⚠️ **Aucun test n'utilise `@ActiveProfiles`** : le profil `dev` (actif par défaut depuis le
+  2026-08-25) s'applique donc aussi sous test, et chaque `*IT` surcharge ce qui le concerne
+  par `@DynamicPropertySource` (issuer-uri) ou `@ServiceConnection` (datasource). C'est ce qui
+  a permis au découpage de ne rien casser
+  → ⚠️ poser un `@ActiveProfiles("prod")` ferait échouer le démarrage du contexte, et c'est
+     voulu : le profil prod n'a **aucune** valeur par défaut
 - ⚠️ Le projet fixe `junit.jupiter.testinstance.lifecycle.default=per_class`, avec **deux**
   conséquences fâcheuses :
   1. l'isolation des mocks Mockito est cassée → forcer `@TestInstance(PER_METHOD)` sur les
@@ -324,6 +360,89 @@ joué de bout en bout en ligne de commande — tout le reste de la chaîne est v
   impossible d'atteindre le bouton *Authorize* qui sert justement à obtenir un token.
   Poule et œuf → **le spec est donc public, à restreindre avant toute exposition**
 
+## Profils Spring & lancement (2026-08-25)
+- Trois fichiers dans `src/main/resources/` :
+
+  | Fichier | Contenu |
+  |---------|---------|
+  | `application.yml`      | le commun : port, nom, springdoc, `app.openapi`, `logging.root` |
+  | `application-dev.yml`  | localhost:8081 / localhost:5433, `ddl-auto: update`, `show-sql`, TRACE security |
+  | `application-prod.yml` | tout depuis l'environnement, `ddl-auto: validate`, springdoc coupé |
+
+- ⚠️ **`spring.profiles.active: dev` est le défaut**, posé dans `application.yml` : la prod
+  doit être demandée explicitement (`--spring.profiles.active=prod` ou `SPRING_PROFILES_ACTIVE`),
+  jamais obtenue par accident. C'est aussi ce qui laisse la suite de tests inchangée
+- ⚠️ **`app.openapi.oidc-issuer-uri` reste dans le commun**, et non dans chaque profil : c'est
+  la *référence* qui est commune, pas la valeur. Elle suit donc l'issuer-uri du profil actif,
+  et `OpenApiContractIT` continue de la figer de son côté
+- ⚠️ Le profil prod n'a **aucune valeur par défaut** (`${DB_URL}`, `${KEYCLOAK_ISSUER_URI}`) :
+  un démarrage sans ces variables doit échouer bruyamment plutôt que se rabattre en silence
+  sur une base de développement
+- `.env` à la racine (gitignoré) porte les variables. Il n'y a **pas** de modèle versionné :
+  un `.env.example` a existé le 2026-08-25 puis a été supprimé, ne portant aucune information
+  que ces deux lignes ne donnent pas
+  ```
+  DB_USERNAME=demo
+  DB_PASSWORD=<le mot de passe du conteneur postgres-local>
+  ```
+  → ⚠️ `.env` n'est lu que par le **lancement VS Code** (clé `envFile`). Un
+     `mvn spring-boot:run` dans un terminal prend les variables du shell, pas ce fichier
+  → le profil `prod` en attend deux autres, `DB_URL` et `KEYCLOAK_ISSUER_URI`
+- `.vscode/launch.json` est **versionné** depuis le 2026-08-25 : deux configurations,
+  `springsecurity [dev]` et `springsecurity [prod]`, listées dans le déroulant du panneau
+  *Run and Debug*. C'est l'équivalent des Run Configurations d'IntelliJ
+  → ⚠️ la règle du `.gitignore` est `.vscode/*` et **non** `.vscode/` : git ne descend pas
+     dans un répertoire exclu, donc un `!.vscode/launch.json` y serait resté sans effet.
+     `.vscode/settings.json` reste ignoré (réglages de confort personnels)
+- ⚠️ Le profil ne dit **rien** de l'endroit où tournent Postgres et Keycloak : `dev` suppose
+  toujours les conteneurs locaux sur 5433 et 8081. La dockerisation ajoutera un profil, elle
+  ne modifiera pas `dev`
+
+## Reconstruire l'environnement de dev (2026-08-25)
+⚠️ **Un clone neuf n'a que le code.** Tout ce qui porte un secret est gitignoré et ne suit
+donc pas le dépôt : le realm Keycloak, ses identifiants, `.env`, l'environnement Postman.
+C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-24. Ordre :
+
+1. **PostgreSQL**
+   ```bash
+   docker run -d --name postgres-local \
+     -e POSTGRES_DB=demo_db -e POSTGRES_USER=demo -e POSTGRES_PASSWORD=<mdp> \
+     -p 5433:5432 -v postgres-local-data:/var/lib/postgresql/data \
+     --restart unless-stopped postgres:17
+   ```
+2. **`.env` à la racine**, avec `DB_USERNAME=demo` et `DB_PASSWORD=<le même mdp>`
+3. **Keycloak** — le realm est importé au démarrage, rien à faire à la main :
+   ```bash
+   docker run -d --name keycloak -p 8081:8080 \
+     -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=<mdp> \
+     -v "$PWD/keycloak:/opt/keycloak/data/import:ro" \
+     --restart unless-stopped quay.io/keycloak/keycloak:26.6.4 start-dev --import-realm
+   ```
+   → si `keycloak/demo-bank-realm.json` manque aussi, le partir de
+      `src/test/resources/keycloak/demo-bank-test-realm.json`, **versionné** celui-là :
+      il a déjà les rôles, le composite et les deux utilisateurs. Y ajouter le client
+      confidentiel `spring-api-client` et le client public `swagger-ui`
+4. **Postman** : recréer l'environnement depuis `...example.json` avec le nouveau secret
+5. **Identité git** : `git config user.email` — elle n'est pas dans le dépôt non plus
+
+- ⚠️ Compter ~20 s avant que le realm réponde ; l'application, elle, démarre en ~7 s
+- ⚠️ L'application **ne démarre pas** sans Keycloak joignable : le `NimbusJwtDecoder` va
+  chercher `.well-known/openid-configuration` au démarrage du contexte. Une base absente
+  se voit plus tard, un Keycloak absent tue le boot
+- ✅ Chaîne complète vérifiée le 2026-08-25 contre l'application réelle :
+
+  | Requête | Attendu | Obtenu |
+  |---------|---------|--------|
+  | `/api/profile` sans token | 401 | ✅ |
+  | `/api/profile` (andriy) | 200 | ✅ |
+  | `GET /api/books` (marie, USER) | 200 | ✅ |
+  | `DELETE /api/books/1` (marie) | 403 | ✅ |
+  | `DELETE /api/books/1` (andriy) | 404 | ✅ |
+
+  → le couple **403 / 404** est la preuve la plus parlante : marie est arrêtée par
+     `AuthorizationFilter`, andriy le franchit et atteint un contrôleur qui ne trouve rien
+     dans une base vide
+
 ## Collections de requêtes
 - `postman/Security.postman_collection.json` — versionné, 14 requêtes
   (dossiers Public / Auth / Books), **sans secrets**, auth Bearer portée par la collection
@@ -336,14 +455,23 @@ joué de bout en bout en ligne de commande — tout le reste de la chaîne est v
 - `requests/*.http` — clients HTTP IntelliJ, **gitignorés** (secrets locaux)
 
 ## ⚠️ Points d'attention critiques
-- client_secret cKnf6Y0W... = LOCAL SEULEMENT, jamais committer en prod
-  → ⚠️ il est **déjà présent dans l'historique git** (3180622, f293a77, b3250e6) :
-     l'état courant est propre, mais le secret reste lisible dans le passé.
-     Choix assumé pour un Keycloak local ; **à régénérer** avant toute exposition du repo
+- ✅ **client_secret régénéré le 2026-08-25** : le `cKnf6Y0W...` n'est plus en service, le
+  realm reconstruit porte un secret neuf (dans `keycloak/dev-credentials.txt`)
+  → ⚠️ l'ancien reste **lisible dans l'historique git** (3180622, f293a77, b3250e6). Il ne
+     donne plus accès à rien, mais l'historique n'a pas été réécrit
+  → ⚠️ **Postman est à remettre à jour** : `postman/Local Dev.postman_environment.json` est
+     gitignoré donc absent d'un clone neuf, et l'ancien secret n'y fonctionnerait plus.
+     Le recréer depuis `...example.json`
 - password grant = local dev seulement (mais le projet a désormais un vrai client PKCE,
   `swagger-ui` ; il ne reste que `KeycloakRealmRolesIT` et Postman sur le password grant)
-- ⚠️ **Swagger UI et le spec OpenAPI sont accessibles sans authentification** → à restreindre
-  avant toute exposition, au même titre que les redirect URIs
+- ⚠️ **Swagger UI et le spec OpenAPI sont accessibles sans authentification** en dev → reste
+  vrai sur le profil `dev`, au même titre que les redirect URIs
+  → ✅ **traité pour la prod (2026-08-25)** : `application-prod.yml` pose
+     `springdoc.api-docs.enabled: false` + `swagger-ui.enabled: false`, les deux routes
+     répondent alors 404
+  → ⚠️ **coupé, et non protégé** : le `permitAll` de `SecurityConfig` reste indispensable
+     (sans lui la page part en 401, donc le bouton *Authorize* qui sert à obtenir le token
+     est inatteignable — poule et œuf). La seule fermeture propre est la suppression
 - localhost:8081 dans issuer-uri = ne fonctionnera pas si Spring Boot containerisé
   → utiliser host.docker.internal ou nom de service Docker
   → même remarque pour localhost:5433 (datasource PostgreSQL)
@@ -375,6 +503,7 @@ joué de bout en bout en ligne de commande — tout le reste de la chaîne est v
 - [x] Erreurs unifiées en ProblemDetail (RFC 7807)
 - [x] Contrat OpenAPI versionné + test anti-dérive (`api/openapi.json`)
 - [x] Swagger UI en client public authorization_code + PKCE
+- [x] Profils Spring dev/prod + configurations de lancement VS Code versionnées
 - [ ] Migrer la collection Postman vers authorization_code + PKCE (reste en password grant)
 
 ### Phase 2 — CI, Docker, Azure
