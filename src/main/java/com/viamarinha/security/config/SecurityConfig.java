@@ -30,6 +30,18 @@ public class SecurityConfig {
                 // laisse egalement passer un administrateur.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/public/**").permitAll()
+                        // Swagger UI et le spec OpenAPI sont ouverts : sans cela
+                        // .anyRequest().authenticated() renverrait 401 sur la page elle-meme,
+                        // donc impossible d'atteindre le bouton Authorize qui sert justement a
+                        // obtenir un token. Poule et oeuf.
+                        // ⚠️ Le spec devient donc public. Acceptable en local, a restreindre
+                        // avant toute exposition, au meme titre que les redirect URIs.
+                        .requestMatchers(
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/books/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/books/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/books/**").hasRole("USER")

@@ -9,14 +9,22 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 ## Phase actuelle : Phase 1 — Spring Security + Keycloak local
 
 ## Chantier en cours
-✅ **Terminé le 2026-08-22.** Les 4 étapes du chantier Testcontainers sont faites, et la CI
-GitHub Actions tourne. `docs/plan-testcontainers.md` est **conservé** malgré sa mention
-« jetable » d'origine : ses décisions durables sont remontées ici, mais lui seul garde le
-rationnel des options écartées et les deux affirmations que le chantier a démenties en
-cours de route. En cas de divergence entre les deux fichiers, **CLAUDE.md fait foi**.
+✅ **Chantier OpenAPI + Swagger UI en client PKCE — terminé le 2026-08-24.** Prépare l'API
+à recevoir l'UI Angular (qui vivra dans un **dépôt séparé**), sans écrire de front : le
+contrat OpenAPI est versionné dans `api/openapi.json`, et Swagger UI devient le premier
+client `authorization_code + PKCE` du projet. Détail des 4 étapes plus bas.
 
-Prochain sujet non tranché : point 6 du travail restant (`MainController.profile` et son
-`Map.of` sur des claims potentiellement absents).
+✅ Chantier Testcontainers terminé le 2026-08-22 (4 étapes) + CI GitHub Actions.
+`docs/plan-testcontainers.md` est **conservé** malgré sa mention « jetable » d'origine :
+ses décisions durables sont remontées ici, mais lui seul garde le rationnel des options
+écartées et les deux affirmations que le chantier a démenties en cours de route.
+En cas de divergence entre les fichiers, **CLAUDE.md fait foi**.
+
+⚠️ **Point bloquant repéré le 2026-08-24** : le mot de passe de `andriy` dans le realm de dev
+n'est **pas** `password`, contrairement à ce que ce fichier affirmait. Vérifié sans ambiguïté
+(Keycloak répond « Invalid username or password », protection brute force désactivée et
+0 échec enregistré, donc aucun verrouillage en cause). Le flow PKCE n'a donc pas pu être
+joué de bout en bout en ligne de commande — tout le reste de la chaîne est vérifié.
 
 ## Stack technique
 - Java 21, Spring Boot 4, Maven
@@ -35,10 +43,22 @@ Prochain sujet non tranché : point 6 du travail restant (`MainController.profil
 - ✅ Realm demo-bank créé et fonctionnel
 - ✅ Endpoint OIDC vérifié : http://localhost:8081/realms/demo-bank/.well-known/openid-configuration
 - ✅ Client spring-api-client configuré (Standard flow + Direct access grants)
-- ✅ Utilisateur test : andriy / andriy@test.com / password fonctionnel
+- ⚠️ Utilisateur test : andriy / andriy@test.com — **le mot de passe n'est PAS `password`**
+  (vérifié le 2026-08-24 : Keycloak répond « Invalid username or password », sans verrouillage
+  brute force en cause). Cette ligne l'affirmait depuis le 2026-08-16 : soit il a été changé
+  depuis, soit il n'a jamais été celui-là. Le noter ici quand il sera retrouvé
 - ✅ Password grant vérifié (HTTP 200, access_token + refresh_token OK)
 - ⚠️ Compte admin Keycloak encore temporaire → à durcir
-- ⚠️ redirect URIs = * → à restreindre avant prod
+- ✅ **redirect URIs restreintes (2026-08-24)** — le `*` a disparu des deux clients :
+  · `swagger-ui` → `http://localhost:8080/swagger-ui/oauth2-redirect.html`
+  · `spring-api-client` → `http://localhost:8080/login/oauth2/code/*`, `webOrigins` sur :8080
+  → contre-épreuve faite : une `redirect_uri` non déclarée est rejetée en **400** par
+     l'endpoint d'autorisation, celle déclarée passe en **302**
+  → sans effet sur le password grant, qui ne consulte jamais les redirect URIs
+- ✅ **Client `swagger-ui` (2026-08-24)** : public (`publicClient: true`), standard flow seul,
+  `directAccessGrants` désactivé, attribut `pkce.code.challenge.method = S256`
+  → ⚠️ créé **à la main** dans le conteneur, et `keycloak/*.json` est gitignoré : après un
+     `docker rm`, ce client est à recréer en même temps que le realm
 - ✅ Rôles realm USER et ADMIN créés (2026-08-18)
   → **ADMIN est un rôle composite qui inclut USER** : un administrateur porte donc
      les deux rôles dans `realm_access.roles`, et passe les règles `hasRole("USER")`
@@ -62,6 +82,8 @@ Prochain sujet non tranché : point 6 du travail restant (`MainController.profil
   → mappe `realm_access.roles` en authorities `ROLE_*`, **sans perdre** les `SCOPE_*`
      produits par le `JwtGrantedAuthoritiesConverter` par défaut
 - ✅ RBAC actif sur /api/books (voir la section dédiée ci-dessous)
+- ✅ springdoc-openapi 3.1.0 → Swagger UI sur http://localhost:8080/swagger-ui.html
+  et spec sur /v3/api-docs (2026-08-24, voir la section OpenAPI)
 
 ## RBAC (2026-08-18)
 - Règles portées par `SecurityConfig`, **pas** par des `@PreAuthorize` :
@@ -96,6 +118,16 @@ Prochain sujet non tranché : point 6 du travail restant (`MainController.profil
 - ✅ Le mapping se fait dans le **contrôleur** ; le service continue de manipuler `Book`
 - ✅ GlobalExceptionHandler : 404 (BookNotFoundException) · 400 (validation)
   · 409 (DuplicateIsbnException, sur create et update)
+- ✅ **Toutes les erreurs sortent en `ProblemDetail`** (RFC 7807, `application/problem+json`)
+  depuis le 2026-08-24. Avant, l'API renvoyait trois formes distinctes : `String` pour 404,
+  `String` pour 409, `Map<String,String>` pour 400
+  → ⚠️ **collision de sens sur `title`** : les erreurs de validation sont nichées sous
+     `$.errors.title` et non à la racine, car en RFC 7807 `$.title` est le libellé de
+     l'erreur (« Requête invalide »). À la racine, l'erreur sur le champ `title` d'un livre
+     l'écraserait. `BookControllerTest` assert désormais **les deux** pour verrouiller ça
+  → volontairement **pas** d'`extends ResponseEntityExceptionHandler` : cette classe de base
+     reprendrait la main sur `MethodArgumentNotValidException` et une vingtaine d'autres
+- ✅ `ProfileResponse` (record) remplace le `Map<String,Object>` de `/api/profile`
 - ⚠️ Les `@NotBlank` sont **dupliqués** entre l'entité `Book` et `BookRequest`
   → volontaire (filet de sécurité côté persistance), mais à trancher un jour
 - ⚠️ Piège : deux classes distinctes nommées `ConstraintViolationException`
@@ -121,16 +153,28 @@ Prochain sujet non tranché : point 6 du travail restant (`MainController.profil
   En passant à SEQUENCE, l'exception partirait au commit et ce catch deviendrait inopérant
 
 ## Travail restant (dans l'ordre)
-1. Restreindre redirect URIs (actuellement *)
-2. Migrer tests vers authorization_code + PKCE (password grant déprécié OAuth 2.1)
+1. ✅ **Restreindre redirect URIs** (2026-08-24) — plus de `*` sur aucun client
+2. 🟡 **authorization_code + PKCE** — *partiellement* fait (2026-08-24). Le projet a
+   désormais un client PKCE réel, `swagger-ui`, et le flow est configuré de bout en bout.
+   Mais `KeycloakRealmRolesIT` continue d'utiliser le **password grant**, et c'est délibéré :
+   ce test vérifie le *contenu* du token, pas la façon de l'obtenir, et PKCE n'est pas
+   scriptable sans navigateur. Ce qui reste à trancher, c'est la collection Postman
 3. Prévoir config Docker : remplacer localhost:8081 / localhost:5433 par des noms de service réseau
+   → ⚠️ ne pas oublier `app.openapi.oidc-issuer-uri` : il se réfère par défaut à
+      `spring.security.oauth2.resourceserver.jwt.issuer-uri`, donc une seule valeur à changer,
+      mais l'URL figée dans `api/openapi.json` devra être régénérée
 4. ✅ Test d'intégration sur la contrainte d'unicité ISBN (`BookIsbnUniquenessIT`)
 5. ✅ Test d'intégration RBAC avec un JWT réellement signé (`BookRbacIT`)
    → ✅ complété par `KeycloakRealmRolesIT` (étape 3) : le realm émet bien le rôle dans
       `realm_access.roles`, composite ADMIN → USER inclus
-6. `MainController.profile` construit un `Map.of(...)` avec des claims potentiellement
-   absents → `Map.of` refuse `null`, donc un token valide sans `email` ni `scope`
-   provoque un **500** au lieu d'une réponse dégradée. Repéré en écrivant `BookRbacIT`
+6. ✅ **`MainController.profile` corrigé** (2026-08-24) — `ProfileResponse` (record) remplace
+   le `Map.of`, qui refusait `null` et transformait un token valide sans `email` ni `scope`
+   en **500**. Repéré en écrivant `BookRbacIT`
+   → ⚠️ La cause profonde n'était pas un test qui aurait raté le cas : `MainController`
+      n'était couvert par **aucun** test, ni unitaire ni IT. C'était le seul contrôleur du
+      projet dans ce cas. D'où `MainControllerTest` (5 tests)
+   → contre-épreuve faite : le test « token sans email ni scope » relancé contre l'ancien
+      `Map.of` échoue bien en `NullPointerException`, et lui seul
 7. Durcir le compte admin Keycloak (encore admin/admin sur le conteneur local)
 8. ✅ **Workflow GitHub Actions build + test** (2026-08-22) — `mvn verify` sur
    `ubuntu-latest`, vert au premier run. Confirme que la suite passe sur un clone neuf,
@@ -153,8 +197,10 @@ Prochain sujet non tranché : point 6 du travail restant (`MainController.profil
      vraie barrière est voulue, c'est le moment où les PR deviennent utiles
 
 ## Tests & outillage
-- 37 tests unitaires (Surefire) + 21 tests d'intégration (Failsafe, `*IT`), couverture
-  instructions **90,8 %** (mesuré le 2026-08-22, `mvn verify`, build complet ~1 min 56)
+- 42 tests unitaires (Surefire) + 24 tests d'intégration (Failsafe, `*IT`), couverture
+  instructions **98,4 %** (mesuré le 2026-08-24, `mvn verify`, build complet ~1 min 46)
+  → le bond 90,8 % → 98,4 % vient presque entièrement de `MainControllerTest` : ce
+     contrôleur n'était couvert par rien du tout
 - ⚠️ **`mvn verify` exige Docker** depuis les tests d'intégration : il démarre Postgres **et**
   Keycloak. `mvn test` reste utilisable sans Docker : les `*IT` sont sous Failsafe, pas Surefire
 - Tests d'intégration (chantier `docs/plan-testcontainers.md`) :
@@ -240,6 +286,44 @@ Prochain sujet non tranché : point 6 du travail restant (`MainController.profil
      dans un **bloc statique** (cf. `KeycloakRealmRolesIT`). `@ServiceConnection` échappe au
      piège : son démarrage est délégué au cycle de vie de Spring Boot, pas à l'extension JUnit
 
+## OpenAPI / Swagger UI (2026-08-24)
+- springdoc **3.1.0** — ⚠️ **jamais une 3.0.x** : elles dépendent de Jackson 2 alors que
+  Boot 4 est passé à Jackson 3 (le projet importe bien `tools.jackson.databind.ObjectMapper`),
+  d'où un `ClassNotFoundException: com.fasterxml.jackson.databind.node.ObjectNode` au
+  démarrage. La 3.1.0 est alignée sur Boot 4.1.0, exactement le parent du pom
+  → curiosité vérifiée : la 3.1.0 embarque **son propre** Jackson 2 via `swagger-core-jakarta`.
+     Les deux générations coexistent donc dans le classpath, et c'est voulu
+- **Code-first**, pas contract-first : les records Java font foi, springdoc en dérive le spec.
+  Écrire un `openapi.yaml` à la main recréerait la double source de vérité que la décision 4
+  de `docs/plan-testcontainers.md` a refusée pour le schéma de base
+- `api/openapi.json` est **versionné**, et c'est le cœur du dispositif : l'UI Angular vivra
+  dans un **dépôt séparé**, ce fichier est donc ce qui traverse la frontière entre les deux
+  repos pour générer le client TypeScript
+  → `OpenApiContractIT` compare le spec produit au fichier commité et **échoue s'ils
+     divergent** (régénérer avec `mvn verify -Dopenapi.regenerate=true`). Sans ce garde-fou,
+     le contrat redeviendrait « une documentation qu'on espère à jour » — exactement le
+     reproche que l'étape Cucumber adressait à la table RBAC
+  → ⚠️ pourquoi un IT et pas `springdoc-openapi-maven-plugin` : ce plugin démarre
+     l'application réelle, qui exige Postgres sur 5433 **et** un Keycloak sur 8081. Aucun des
+     deux n'existe sur un runner GitHub Actions
+- ⚠️ **Deux valeurs sont figées en dur dans le spec, pour deux raisons opposées** :
+  · `servers` = `http://localhost:8080` — sinon springdoc la dérive de la requête entrante
+    (`http://localhost` sous MockMvc, `http://localhost:8080` sur l'app réelle) et
+    `OpenApiContractIT` échouerait au hasard. Vérifié : le spec servi par l'application
+    réelle est **identique** au fichier commité
+  · l'URL de découverte OIDC est au contraire **dérivée** de `app.openapi.oidc-issuer-uri`,
+    qui se réfère à l'`issuer-uri` du resource server. La coder en dur créerait une seconde
+    source de vérité pour une URL que la dockerisation va changer
+- ⚠️ `@Configuration` sur `OpenApiConfig` n'est **pas** décoratif : springdoc récupère la
+  définition via `getBeansWithAnnotation`. Sur une classe qui n'est pas un bean, elle serait
+  ignorée sans le moindre avertissement
+- `/public/ping` porte `@SecurityRequirements` (vide) pour **retirer** l'exigence globale :
+  le spec le présente donc en `security: []`, cohérent avec son `permitAll`
+- ⚠️ `/swagger-ui/**` et `/v3/api-docs/**` sont en `permitAll` dans `SecurityConfig`. Sans
+  cela, `.anyRequest().authenticated()` renverrait 401 sur la page elle-même, donc
+  impossible d'atteindre le bouton *Authorize* qui sert justement à obtenir un token.
+  Poule et œuf → **le spec est donc public, à restreindre avant toute exposition**
+
 ## Collections de requêtes
 - `postman/Security.postman_collection.json` — versionné, 14 requêtes
   (dossiers Public / Auth / Books), **sans secrets**, auth Bearer portée par la collection
@@ -256,7 +340,10 @@ Prochain sujet non tranché : point 6 du travail restant (`MainController.profil
   → ⚠️ il est **déjà présent dans l'historique git** (3180622, f293a77, b3250e6) :
      l'état courant est propre, mais le secret reste lisible dans le passé.
      Choix assumé pour un Keycloak local ; **à régénérer** avant toute exposition du repo
-- password grant = local dev seulement
+- password grant = local dev seulement (mais le projet a désormais un vrai client PKCE,
+  `swagger-ui` ; il ne reste que `KeycloakRealmRolesIT` et Postman sur le password grant)
+- ⚠️ **Swagger UI et le spec OpenAPI sont accessibles sans authentification** → à restreindre
+  avant toute exposition, au même titre que les redirect URIs
 - localhost:8081 dans issuer-uri = ne fonctionnera pas si Spring Boot containerisé
   → utiliser host.docker.internal ou nom de service Docker
   → même remarque pour localhost:5433 (datasource PostgreSQL)
@@ -285,7 +372,10 @@ Prochain sujet non tranché : point 6 du travail restant (`MainController.profil
 - [x] JwtAuthenticationConverter : realm_access.roles → authorities ROLE_*
 - [x] RBAC sur /api/books (lecture+création USER · modification+suppression ADMIN)
 - [x] Tests d'intégration Testcontainers (Postgres, JWT forgés, vrai Keycloak) + Cucumber
-- [ ] Migrer vers authorization_code + PKCE
+- [x] Erreurs unifiées en ProblemDetail (RFC 7807)
+- [x] Contrat OpenAPI versionné + test anti-dérive (`api/openapi.json`)
+- [x] Swagger UI en client public authorization_code + PKCE
+- [ ] Migrer la collection Postman vers authorization_code + PKCE (reste en password grant)
 
 ### Phase 2 — CI, Docker, Azure
 ⚠️ **La CI passe avant la dockerisation**, contrairement à l'ordre initial de cette phase :
@@ -306,6 +396,25 @@ inverse retarderait le filet de sécurité sans aucune raison technique.
 - [ ] Régler config réseau Keycloak (localhost → service name)
 - [ ] Étendre le workflow au deploy
 - [ ] Déployer sur Azure (App Service ou Container Apps)
+
+### Phase 2 bis — UI Angular (dépôt séparé)
+⚠️ **Décision : deux dépôts, pas un monorepo** — en conditions réelles deux applications ne
+partagent pas un dépôt. C'est ce qui rend `api/openapi.json` nécessaire : il est le contrat
+qui traverse la frontière.
+
+- [ ] Créer le dépôt Angular
+- [ ] Client Keycloak public `angular-ui` (`redirectUris` sur `http://localhost:4200/*`,
+      `webOrigins` sur `http://localhost:4200`) — **distinct** de `swagger-ui`, pour pouvoir
+      révoquer ou auditer l'un sans l'autre
+- [ ] Générer le client TS depuis `api/openapi.json` (`openapi-generator -g typescript-angular` ;
+      son support officiel s'arrête à Angular 21.x, replier sur `ng-openapi` si besoin)
+- [ ] `angular-auth-oidc-client` 22.x pour le flow PKCE
+- [ ] ⚠️ **CORS dans `SecurityConfig`** — inutile jusqu'ici (Swagger UI est servi sur :8080 et
+      appelle :8080, même origine), indispensable dès :4200. Piège à connaître : avec
+      `.anyRequest().authenticated()` + STATELESS, le preflight `OPTIONS` ne porte pas
+      d'`Authorization` et part en **401**, que le navigateur masque derrière une erreur CORS
+      opaque. Il faut `.cors(...)` dans la chaîne pour que le `CorsFilter` précède
+      l'`AuthorizationFilter`
 
 ### Phase 3 — IA Générative + RAG
 - [ ] Intégrer Azure OpenAI

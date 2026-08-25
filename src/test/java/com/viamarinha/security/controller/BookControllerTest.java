@@ -139,7 +139,11 @@ class BookControllerTest {
 
         mockMvc.perform(get("/api/books/{id}", 99L).with(jwt().authorities(ROLE_USER)))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string("Book not found with id: 99"));
+                // Le type de media prouve qu'on est bien sur un ProblemDetail, et pas sur un
+                // JSON qui aurait par hasard une clé "detail".
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Livre introuvable"))
+                .andExpect(jsonPath("$.detail").value("Book not found with id: 99"));
     }
 
     @Test
@@ -178,7 +182,8 @@ class BookControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").exists());
+                .andExpect(jsonPath("$.title").value("Requête invalide"))
+                .andExpect(jsonPath("$.errors.title").value("Le titre est obligatoire"));
 
         verify(bookService, never()).create(any());
     }
@@ -194,7 +199,7 @@ class BookControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isConflict())
-                .andExpect(content().string("Un livre existe déjà avec l'ISBN : 978-0132350884"));
+                .andExpect(jsonPath("$.detail").value("Un livre existe déjà avec l'ISBN : 978-0132350884"));
     }
 
     @Test
@@ -243,7 +248,8 @@ class BookControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").exists());
+                .andExpect(jsonPath("$.title").value("Requête invalide"))
+                .andExpect(jsonPath("$.errors.title").value("Le titre est obligatoire"));
 
         verify(bookService, never()).update(any(), any());
     }
@@ -259,7 +265,7 @@ class BookControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string("Book not found with id: 99"));
+                .andExpect(jsonPath("$.detail").value("Book not found with id: 99"));
     }
 
     @Test
@@ -273,7 +279,7 @@ class BookControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bookRequest)))
                 .andExpect(status().isConflict())
-                .andExpect(content().string("Un livre existe déjà avec l'ISBN : 978-0132350884"));
+                .andExpect(jsonPath("$.detail").value("Un livre existe déjà avec l'ISBN : 978-0132350884"));
     }
 
     @Test
@@ -306,7 +312,7 @@ class BookControllerTest {
 
         mockMvc.perform(delete("/api/books/{id}", 99L).with(jwt().authorities(ROLE_USER, ROLE_ADMIN)))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string("Book not found with id: 99"));
+                .andExpect(jsonPath("$.detail").value("Book not found with id: 99"));
     }
 
     @Test

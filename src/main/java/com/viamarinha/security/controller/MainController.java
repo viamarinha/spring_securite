@@ -1,36 +1,44 @@
 package com.viamarinha.security.controller;
 
+import com.viamarinha.security.dto.ProfileResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
-
 @Slf4j
 @RestController
 public class MainController {
 
+    // Retire l'exigence de sécurité globale déclarée par OpenApiConfig : sans cette
+    // annotation vide, le spec présenterait /public/ping comme protégé, alors que
+    // SecurityConfig le laisse justement en permitAll.
+    @SecurityRequirements
     @GetMapping("/public/ping")
     public String publicPing() {
         return "Public OK";
     }
 
     @GetMapping("/api/profile")
-    public Map<String, Object> profile(Authentication authentication) {
+    public ProfileResponse profile(Authentication authentication) {
 
         log.info("Appel à /api/profile");
         Jwt jwt = (Jwt) authentication.getPrincipal();
 
         log.debug("Utilisateur authentifié: {}", jwt.getClaimAsString("preferred_username"));
         log.debug("Subject JWT: {}", jwt.getSubject());
-        return Map.of(
-                "subject", jwt.getSubject(),
-                "issuer", jwt.getIssuer().toString(),
-                "username", jwt.getClaimAsString("preferred_username"),
-                "email", jwt.getClaimAsString("email"),
-                "scope", jwt.getClaimAsString("scope")
+
+        // getClaimAsString renvoie null pour un claim absent, et le record l'accepte.
+        // L'ancien Map.of levait une NullPointerException dans ce cas : un token sans
+        // email ni scope produisait un 500 au lieu d'une réponse partielle.
+        return new ProfileResponse(
+                jwt.getSubject(),
+                jwt.getIssuer() != null ? jwt.getIssuer().toString() : null,
+                jwt.getClaimAsString("preferred_username"),
+                jwt.getClaimAsString("email"),
+                jwt.getClaimAsString("scope")
         );
     }
 
