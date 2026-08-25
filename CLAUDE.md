@@ -378,9 +378,16 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
 - ⚠️ Le profil prod n'a **aucune valeur par défaut** (`${DB_URL}`, `${KEYCLOAK_ISSUER_URI}`) :
   un démarrage sans ces variables doit échouer bruyamment plutôt que se rabattre en silence
   sur une base de développement
-- `.env` (gitignoré) porte les variables ; le modèle versionné est `.env.example`
+- `.env` à la racine (gitignoré) porte les variables. Il n'y a **pas** de modèle versionné :
+  un `.env.example` a existé le 2026-08-25 puis a été supprimé, ne portant aucune information
+  que ces deux lignes ne donnent pas
+  ```
+  DB_USERNAME=demo
+  DB_PASSWORD=<le mot de passe du conteneur postgres-local>
+  ```
   → ⚠️ `.env` n'est lu que par le **lancement VS Code** (clé `envFile`). Un
      `mvn spring-boot:run` dans un terminal prend les variables du shell, pas ce fichier
+  → le profil `prod` en attend deux autres, `DB_URL` et `KEYCLOAK_ISSUER_URI`
 - `.vscode/launch.json` est **versionné** depuis le 2026-08-25 : deux configurations,
   `springsecurity [dev]` et `springsecurity [prod]`, listées dans le déroulant du panneau
   *Run and Debug*. C'est l'équivalent des Run Configurations d'IntelliJ
@@ -403,7 +410,7 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
      -p 5433:5432 -v postgres-local-data:/var/lib/postgresql/data \
      --restart unless-stopped postgres:17
    ```
-2. **`.env` à la racine** : `cp .env.example .env`, puis `DB_PASSWORD=<le même mdp>`
+2. **`.env` à la racine**, avec `DB_USERNAME=demo` et `DB_PASSWORD=<le même mdp>`
 3. **Keycloak** — le realm est importé au démarrage, rien à faire à la main :
    ```bash
    docker run -d --name keycloak -p 8081:8080 \

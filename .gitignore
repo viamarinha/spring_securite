@@ -55,4 +55,3 @@ keycloak/dev-credentials.txt
 ### Variables d'environnement locales (DB_USERNAME / DB_PASSWORD) ###
 .env
 .env.*
-!.env.example
