@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "springsecurity [dev]",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.viamarinha.security.SpringsecurityApplication",
+            "projectName": "springsecurity",
+            "args": "--spring.profiles.active=dev",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "type": "java",
+            "name": "springsecurity [prod]",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.viamarinha.security.SpringsecurityApplication",
+            "projectName": "springsecurity",
+            "args": "--spring.profiles.active=prod",
+            "envFile": "${workspaceFolder}/.env.prod"
+        }
+    ]
+}

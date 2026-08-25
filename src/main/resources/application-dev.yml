@@ -1,0 +1,27 @@
+# Profil dev : poste de développement, Keycloak et PostgreSQL en conteneurs locaux.
+# ⚠️ Les URLs sont en dur sur localhost : c'est ce fichier que la dockerisation devra
+# doubler d'un profil `docker` pointant sur des noms de service réseau.
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/demo-bank
+
+  datasource:
+    # ⚠️ Port 5433 et non 5432 : un service Windows natif postgresql-x64-13 occupe 5432 et
+    # masque le conteneur Docker (faux « authentification échouée pour l'utilisateur demo »).
+    url: jdbc:postgresql://localhost:5433/demo_db
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      # Hibernate génère le schéma : pas de migration Flyway/Liquibase sur ce projet.
+      ddl-auto: update
+    show-sql: true
+
+logging:
+  level:
+    com.viamarinha.security: DEBUG
+    org.springframework.security: TRACE
