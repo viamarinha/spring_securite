@@ -1,30 +1,22 @@
-
 server:
   port: 8080
 
 spring:
   application:
     name: springsecurity
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: http://localhost:8081/realms/demo-bank
-  datasource:
-    url: jdbc:postgresql://localhost:5433/demo_db
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
 
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
+  # Profil par défaut : sans surcharge, l'application démarre en dev. La prod doit donc
+  # être demandée explicitement (--spring.profiles.active=prod ou SPRING_PROFILES_ACTIVE),
+  # jamais obtenue par accident.
+  profiles:
+    active: dev
 
 app:
   openapi:
     # Se réfère à l'issuer-uri du resource server : une seule valeur à changer le jour de la
     # dockerisation. L'indirection existe pour que les tests puissent la figer sans toucher à
     # l'issuer-uri réel, dont ils ont besoin pour pointer sur un faux endpoint OIDC.
+    # Reste ici (et non dans un profil) : c'est la référence qui est commune, pas la valeur.
     oidc-issuer-uri: ${spring.security.oauth2.resourceserver.jwt.issuer-uri}
 
 # Le spec généré est versionné dans api/openapi.json et comparé par OpenApiContractIT.
@@ -47,5 +39,3 @@ springdoc:
 logging:
   level:
     root: INFO
-    com.viamarinha.security: DEBUG
-    org.springframework.security: TRACE
