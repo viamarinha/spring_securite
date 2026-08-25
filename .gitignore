@@ -32,7 +32,10 @@ build/
 !**/src/test/**/build/
 
 ### VS Code ###
-.vscode/
+.vscode/*
+# Les configurations de lancement sont versionnees : elles ne portent aucun secret
+# (les variables d'environnement vivent dans .env, gitignore).
+!.vscode/launch.json
 
 ### OS files ###
 .DS_Store
@@ -47,3 +50,8 @@ postman/*.postman_environment.json
 
 ### Exports Keycloak (le realm contient le secret de spring-api-client en clair) ###
 keycloak/*.json
+
+### Variables d'environnement locales (DB_USERNAME / DB_PASSWORD) ###
+.env
+.env.*
+!.env.example

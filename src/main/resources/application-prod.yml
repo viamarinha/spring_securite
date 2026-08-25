@@ -1,0 +1,37 @@
+# Profil prod : tout vient de l'environnement, aucune valeur d'infrastructure en dur.
+# Aucune de ces variables n'a de valeur par défaut — un démarrage sans elles doit échouer
+# bruyamment plutôt que se rabattre en silence sur une base de développement.
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      # ⚠️ `validate` et non `update` : en prod le schéma n'est jamais modifié au démarrage.
+      # L'application refuse de démarrer si les entités et les tables divergent, ce qui est
+      # le comportement voulu tant qu'aucun outil de migration n'est en place.
+      ddl-auto: validate
+    show-sql: false
+
+# ⚠️ Swagger UI et /v3/api-docs sont en permitAll dans SecurityConfig (sinon impossible
+# d'atteindre le bouton Authorize qui sert à obtenir un token — poule et œuf). En prod on
+# ne les restreint donc pas : on les supprime. Les deux routes répondent alors 404.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    com.viamarinha.security: INFO
+    # TRACE sur Spring Security journalise le détail des tokens : jamais hors du poste de dev.
+    org.springframework.security: WARN
