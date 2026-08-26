@@ -2,16 +2,76 @@
   "info": {
     "_postman_id": "2815b800-6d52-49f2-91d2-58310b52784b",
     "name": "Security",
-    "description": "API du projet springsecurity (Resource Server JWT + Keycloak).\n\n## Prerequis\n\n1. Keycloak lance sur http://localhost:8081 (realm `demo-bank`)\n2. Spring Boot lance sur http://localhost:8080\n3. **Selectionner l'environnement `Local Dev`** avant de jouer quoi que ce soit :\n   il porte le `clientSecret` et le `password`, absents de cette collection.\n   Sans environnement actif, `Get Token` ne pourra pas stocker le token.\n\nSi tu n'as pas encore l'environnement : copier\n`Local Dev.postman_environment.example.json` en `Local Dev.postman_environment.json`,\nremplir les valeurs, puis l'importer. Ce fichier est gitignore (il contient des secrets).\n\n## Ordre d'utilisation\n\n`Auth > Get Token` en premier : il alimente `{{access_token}}`, utilise\nautomatiquement par toutes les requetes protegees (auth Bearer au niveau collection).\nLe token Keycloak expire vite (5 min par defaut) : le rejouer si tu prends un 401.\n\nDans `Books`, jouer `Create Book` avant les requetes qui utilisent `{{bookId}}`.",
+    "description": "API du projet springsecurity (Resource Server JWT + Keycloak).\n\n## Prerequis\n\n1. Keycloak lance sur http://localhost:8081 (realm `demo-bank`)\n2. Spring Boot lance sur http://localhost:8080\n\nAucun environnement Postman n'est necessaire : depuis la migration vers\nauthorization_code + PKCE, la collection ne stocke plus ni mot de passe ni\nclient_secret. Postman detient le token lui-meme.\n\n## Obtenir un token\n\nOnglet **Authorization** de la collection -> bouton **Get New Access Token**.\nUne fenetre s'ouvre sur Keycloak, tu te connectes (`andriy` pour ADMIN,\n`marie` pour USER seul), et Postman recupere le token. Toutes les requetes\nen heritent par `Inherit auth from parent`.\n\nIl n'y a volontairement plus de requete `Get Token` : un flow PKCE se joue\ndans un navigateur, il ne se scripte pas.\n\nLe client Keycloak utilise est `postman`, public, distinct de `swagger-ui`\net de `spring-api-client` — chacun peut ainsi etre audite ou revoque\nseparement. Sa seule redirect URI declaree est\n`https://oauth.pstmn.io/v1/callback`.\n\nLe token expire vite (5 min par defaut) : redemander un token si tu prends\nun 401. Postman peut le rafraichir seul via le refresh_token.\n\n## Ordre d'utilisation\n\nDans `Books`, jouer `Create Book` avant les requetes qui utilisent `{{bookId}}`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
-    "type": "bearer",
-    "bearer": [
+    "type": "oauth2",
+    "oauth2": [
       {
-        "key": "token",
-        "value": "{{access_token}}",
+        "key": "grant_type",
+        "value": "authorization_code_with_pkce",
         "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/auth",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "{{clientId}}",
+        "type": "string"
+      },
+      {
+        "key": "client_authentication",
+        "value": "none",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "https://oauth.pstmn.io/v1/callback",
+        "type": "string"
+      },
+      {
+        "key": "challengeAlgorithm",
+        "value": "S256",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "openid profile email",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "tokenName",
+        "value": "demo-bank (PKCE)",
+        "type": "string"
+      },
+      {
+        "key": "refreshRequestParams",
+        "value": [],
+        "type": "any"
+      },
+      {
+        "key": "tokenRequestParams",
+        "value": [],
+        "type": "any"
+      },
+      {
+        "key": "authRequestParams",
+        "value": [],
+        "type": "any"
       }
     ]
   },
@@ -63,90 +123,6 @@
     {
       "name": "Auth",
       "item": [
-        {
-          "name": "Get Token",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status is 200\", () => {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "const response = pm.response.json();",
-                  "",
-                  "pm.test(\"Access token is present\", () => {",
-                  "    pm.expect(response.access_token).to.be.a('string').and.not.empty;",
-                  "});",
-                  "",
-                  "// Ecrit dans l'ENVIRONNEMENT et non dans les variables de collection :",
-                  "// en Postman la portee environnement gagne sur la portee collection, donc un",
-                  "// access_token vide cote environnement masquerait la valeur ecrite ici.",
-                  "if (!pm.environment.name) {",
-                  "    console.warn(\"Aucun environnement actif : selectionne 'Local Dev' sinon le token ne sera pas stocke.\");",
-                  "}",
-                  "",
-                  "pm.environment.set(\"access_token\", response.access_token);",
-                  "pm.environment.set(\"refresh_token\", response.refresh_token);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "type": "text",
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "type": "text",
-                  "key": "client_id",
-                  "value": "{{clientId}}"
-                },
-                {
-                  "type": "text",
-                  "key": "client_secret",
-                  "value": "{{clientSecret}}"
-                },
-                {
-                  "type": "text",
-                  "key": "username",
-                  "value": "{{username}}"
-                },
-                {
-                  "type": "text",
-                  "key": "password",
-                  "value": "{{password}}"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/token",
-              "host": [
-                "{{keycloak}}"
-              ],
-              "path": [
-                "realms",
-                "{{realm}}",
-                "protocol",
-                "openid-connect",
-                "token"
-              ]
-            },
-            "description": "Recupere un access_token via le password grant et le stocke dans `{{access_token}}`.\n\nA rejouer des que les requetes protegees repondent 401 (token expire).\n\nNOTE : le password grant est deprecie en OAuth 2.1 et reste ici du **dev local uniquement**.\nLa migration prevue est authorization_code + PKCE."
-          },
-          "response": []
-        },
         {
           "name": "Get Profile",
           "event": [
@@ -222,7 +198,8 @@
           },
           "response": []
         }
-      ]
+      ],
+      "description": "Le jeton n'est plus obtenu par une requete : il vient de l'onglet Authorization de la collection (bouton « Get New Access Token »), qui joue authorization_code + PKCE dans un navigateur. Les requetes en heritent automatiquement."
     },
     {
       "name": "Books",
@@ -676,7 +653,7 @@
     },
     {
       "key": "clientId",
-      "value": "spring-api-client",
+      "value": "postman",
       "type": "string"
     },
     {

@@ -63,7 +63,16 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
   · `swagger-ui` → `http://localhost:8080/swagger-ui/oauth2-redirect.html`
   · `spring-api-client` → `http://localhost:8080/login/oauth2/code/*`, `webOrigins` sur :8080
   → contre-épreuve faite : une `redirect_uri` non déclarée est rejetée en **400** par
-     l'endpoint d'autorisation, celle déclarée passe en **302**
+     l'endpoint d'autorisation, celle déclarée est acceptée
+  → ⚠️ **le « 302 » noté ici le 2026-08-24 était mal lu** (rectifié le 2026-08-25) : c'était
+     une redirection d'**erreur** vers le callback, `error=invalid_request&
+     error_description=Missing+parameter:+code_challenge_method`. En OAuth2 c'est le
+     comportement normal — une fois la `redirect_uri` validée, les erreurs repartent *vers
+     elle* plutôt qu'en HTTP. Ce 302 prouvait donc bien que l'URI était acceptée, mais
+     **pas** que la requête était valide. Une requête réellement valide (avec
+     `code_challenge` + `code_challenge_method`) renvoie **200**, la page de login
+  → conséquence utile : ce même test prouve que **PKCE est obligatoire**, Keycloak refusant
+     une demande d'autorisation sans `code_challenge_method`
   → sans effet sur le password grant, qui ne consulte jamais les redirect URIs
 - ✅ **Client `swagger-ui`** : public (`publicClient: true`), standard flow seul,
   `directAccessGrants` désactivé, attribut `pkce.code.challenge.method = S256`
@@ -72,6 +81,13 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
   → il n'est **plus créé à la main** : il fait partie de `keycloak/demo-bank-realm.json`,
      importé au démarrage du conteneur. Le fichier reste gitignoré (il porte le secret du
      client confidentiel), mais il est désormais reproductible
+- ✅ **Client `postman` (2026-08-25)** : public, standard flow seul, `directAccessGrants`
+  désactivé, PKCE `S256`, unique redirect URI `https://oauth.pstmn.io/v1/callback`
+  → **distinct de `swagger-ui`**, par la même logique que le futur `angular-ui` : un client
+     par consommateur, pour pouvoir en révoquer ou en auditer un sans toucher aux autres
+  → créé par l'API d'admin **et** ajouté à `keycloak/demo-bank-realm.json`. L'import étant
+     en `IGNORE_EXISTING`, ajouter le client au seul fichier n'aurait rien changé au realm
+     déjà en place
 - ✅ Rôles realm USER et ADMIN créés (2026-08-18)
   → **ADMIN est un rôle composite qui inclut USER** : un administrateur porte donc
      les deux rôles dans `realm_access.roles`, et passe les règles `hasRole("USER")`
@@ -188,7 +204,9 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
    → ⚠️ `KeycloakRealmRolesIT` reste délibérément sur le **password grant** : ce test vérifie
       le *contenu* du token, pas la façon de l'obtenir, et PKCE n'est pas scriptable sans
       navigateur. Ne pas « finir le travail » en le migrant
-   → il ne reste donc que la collection Postman à trancher (point de la Phase 1)
+   → ✅ **la collection Postman a suivi le 2026-08-25** : elle utilise le client public
+      `postman` en `authorization_code + PKCE`. Le password grant ne subsiste plus que
+      dans `KeycloakRealmRolesIT`, délibérément
 3. Prévoir config Docker : remplacer localhost:8081 / localhost:5433 par des noms de service réseau
    → ⚠️ ne pas oublier `app.openapi.oidc-issuer-uri` : il se réfère par défaut à
       `spring.security.oauth2.resourceserver.jwt.issuer-uri`, donc une seule valeur à changer,
@@ -448,14 +466,21 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
      dans une base vide
 
 ## Collections de requêtes
-- `postman/Security.postman_collection.json` — versionné, 14 requêtes
-  (dossiers Public / Auth / Books), **sans secrets**, auth Bearer portée par la collection
-- `postman/Local Dev.postman_environment.json` — **gitignoré**, porte clientSecret +
-  password ; modèle versionné dans `...example.json`
-- ⚠️ Sélectionner l'environnement « Local Dev » avant de jouer la collection, sinon
-  `Get Token` ne peut pas stocker le token
-  → le script utilise `pm.environment.set()` et non `pm.collectionVariables.set()` :
-     la portée environnement est prioritaire, une valeur vide y masquerait le token
+- `postman/Security.postman_collection.json` — versionné, **13 requêtes** (dossiers
+  Public / Auth / Books), sans secrets
+- ✅ **Migrée vers `authorization_code + PKCE` le 2026-08-25.** L'auth de collection est
+  passée de `bearer {{access_token}}` à `oauth2` : Postman détient le token lui-même et
+  toutes les requêtes en héritent
+  → le jeton s'obtient par l'onglet **Authorization** de la collection, bouton
+     *Get New Access Token*, qui ouvre Keycloak dans un navigateur
+  → ⚠️ `client_authentication: none` est indispensable : sans lui Postman enverrait un
+     `client_secret` vide, que Keycloak rejette sur un client public
+- ⚠️ **La requête `Get Token` a été supprimée**, et il ne faut pas la réintroduire : un flow
+  PKCE se joue dans un navigateur, il ne se scripte pas. C'est la même raison qui garde
+  `KeycloakRealmRolesIT` sur le password grant
+- ✅ **Plus aucun environnement Postman n'est nécessaire** : sans password grant, la
+  collection ne réclame ni `clientSecret` ni `password`. `Local Dev.postman_environment.json`
+  (gitignoré) et son modèle `...example.json`, vidé de ses valeurs, sont devenus vestigiaux
 - `requests/*.http` — clients HTTP IntelliJ, **gitignorés** (secrets locaux)
 
 ## ⚠️ Points d'attention critiques
@@ -466,9 +491,9 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
   → ⚠️ **Postman est à remettre à jour** : `postman/Local Dev.postman_environment.json` est
      gitignoré donc absent d'un clone neuf, et l'ancien secret n'y fonctionnerait plus.
      Le recréer depuis `...example.json`
-- password grant = local dev seulement. Le projet a un vrai client PKCE, `swagger-ui`, dont
-  le flow est **vérifié dans un navigateur** depuis le 2026-08-25 ; il ne reste que
-  `KeycloakRealmRolesIT` (délibéré) et Postman sur le password grant
+- password grant = local dev seulement. Depuis le 2026-08-25 il ne subsiste **que** dans
+  `KeycloakRealmRolesIT`, et c'est délibéré. Les deux clients interactifs — `swagger-ui` et
+  `postman` — sont en `authorization_code + PKCE`, flow vérifié dans un navigateur
 - ⚠️ **Swagger UI et le spec OpenAPI sont accessibles sans authentification** en dev → reste
   vrai sur le profil `dev`, au même titre que les redirect URIs
   → ✅ **traité pour la prod (2026-08-25)** : `application-prod.yml` pose
@@ -510,7 +535,8 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
 - [x] Swagger UI en client public authorization_code + PKCE — flow joué dans un navigateur
       le 2026-08-25, jusqu'au token utilisable sur `/api/books`
 - [x] Profils Spring dev/prod + configurations de lancement VS Code versionnées
-- [ ] Migrer la collection Postman vers authorization_code + PKCE (reste en password grant)
+- [x] Migrer la collection Postman vers authorization_code + PKCE — client dédié `postman`,
+      requête `Get Token` supprimée, environnement devenu inutile
 
 ### Phase 2 — CI, Docker, Azure
 ⚠️ **La CI passe avant la dockerisation**, contrairement à l'ordre initial de cette phase :
