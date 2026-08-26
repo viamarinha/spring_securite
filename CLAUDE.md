@@ -180,11 +180,15 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
 
 ## Travail restant (dans l'ordre)
 1. ✅ **Restreindre redirect URIs** (2026-08-24) — plus de `*` sur aucun client
-2. 🟡 **authorization_code + PKCE** — *partiellement* fait (2026-08-24). Le projet a
-   désormais un client PKCE réel, `swagger-ui`, et le flow est configuré de bout en bout.
-   Mais `KeycloakRealmRolesIT` continue d'utiliser le **password grant**, et c'est délibéré :
-   ce test vérifie le *contenu* du token, pas la façon de l'obtenir, et PKCE n'est pas
-   scriptable sans navigateur. Ce qui reste à trancher, c'est la collection Postman
+2. ✅ **authorization_code + PKCE — joué de bout en bout le 2026-08-25**. Le bouton
+   *Authorize* de Swagger UI redirige vers Keycloak, la connexion en `andriy` aboutit, et
+   le retour porte un token utilisable sur `/api/books`. C'est la **première fois** que ce
+   flow est prouvé dans le projet : jusque-là il n'était que *configuré*, et le mot de passe
+   introuvable empêchait de le vérifier
+   → ⚠️ `KeycloakRealmRolesIT` reste délibérément sur le **password grant** : ce test vérifie
+      le *contenu* du token, pas la façon de l'obtenir, et PKCE n'est pas scriptable sans
+      navigateur. Ne pas « finir le travail » en le migrant
+   → il ne reste donc que la collection Postman à trancher (point de la Phase 1)
 3. Prévoir config Docker : remplacer localhost:8081 / localhost:5433 par des noms de service réseau
    → ⚠️ ne pas oublier `app.openapi.oidc-issuer-uri` : il se réfère par défaut à
       `spring.security.oauth2.resourceserver.jwt.issuer-uri`, donc une seule valeur à changer,
@@ -462,8 +466,9 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
   → ⚠️ **Postman est à remettre à jour** : `postman/Local Dev.postman_environment.json` est
      gitignoré donc absent d'un clone neuf, et l'ancien secret n'y fonctionnerait plus.
      Le recréer depuis `...example.json`
-- password grant = local dev seulement (mais le projet a désormais un vrai client PKCE,
-  `swagger-ui` ; il ne reste que `KeycloakRealmRolesIT` et Postman sur le password grant)
+- password grant = local dev seulement. Le projet a un vrai client PKCE, `swagger-ui`, dont
+  le flow est **vérifié dans un navigateur** depuis le 2026-08-25 ; il ne reste que
+  `KeycloakRealmRolesIT` (délibéré) et Postman sur le password grant
 - ⚠️ **Swagger UI et le spec OpenAPI sont accessibles sans authentification** en dev → reste
   vrai sur le profil `dev`, au même titre que les redirect URIs
   → ✅ **traité pour la prod (2026-08-25)** : `application-prod.yml` pose
@@ -502,7 +507,8 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
 - [x] Tests d'intégration Testcontainers (Postgres, JWT forgés, vrai Keycloak) + Cucumber
 - [x] Erreurs unifiées en ProblemDetail (RFC 7807)
 - [x] Contrat OpenAPI versionné + test anti-dérive (`api/openapi.json`)
-- [x] Swagger UI en client public authorization_code + PKCE
+- [x] Swagger UI en client public authorization_code + PKCE — flow joué dans un navigateur
+      le 2026-08-25, jusqu'au token utilisable sur `/api/books`
 - [x] Profils Spring dev/prod + configurations de lancement VS Code versionnées
 - [ ] Migrer la collection Postman vers authorization_code + PKCE (reste en password grant)
 
