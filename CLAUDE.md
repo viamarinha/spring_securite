@@ -468,9 +468,13 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
 ## Collections de requêtes
 - `postman/Security.postman_collection.json` — versionné, **13 requêtes** (dossiers
   Public / Auth / Books), sans secrets
-- ✅ **Migrée vers `authorization_code + PKCE` le 2026-08-25.** L'auth de collection est
-  passée de `bearer {{access_token}}` à `oauth2` : Postman détient le token lui-même et
-  toutes les requêtes en héritent
+- ✅ **Migrée vers `authorization_code + PKCE` le 2026-08-25**, et **jouée avec succès dans
+  Postman le même jour**. L'auth de collection est passée de `bearer {{access_token}}` à
+  `oauth2` : Postman détient le token lui-même et toutes les requêtes en héritent
+  → ⚠️ **cocher « Authorize using browser »** dans Postman : c'est cette case qui fait passer
+     le flow par `https://oauth.pstmn.io/v1/callback`. Décochée, Postman utilise sa fenêtre
+     intégrée avec une autre callback, que Keycloak rejette en 400 (`Invalid parameter:
+     redirect_uri`) — le client `postman` ne déclare que celle-là
   → le jeton s'obtient par l'onglet **Authorization** de la collection, bouton
      *Get New Access Token*, qui ouvre Keycloak dans un navigateur
   → ⚠️ `client_authentication: none` est indispensable : sans lui Postman enverrait un
