@@ -1,0 +1,1230 @@
+<title>Anatomie d'un laissez-passer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+
+<style>
+  :root {
+    --paper:      #EEF0F4;
+    --surface:    #FFFFFF;
+    --surface-2:  #E5E8EE;
+    --ink:        #131820;
+    --ink-2:      #515C6B;
+    --ink-3:      #7C8797;
+    --rule:       #D2D8E1;
+    --rule-soft:  #E1E5EC;
+    --encre:      #27409A;
+    --encre-soft: #E3E7F6;
+    --cachet:     #A82F27;
+    --cachet-soft:#F6E4E2;
+    --vert:       #1F6B4A;
+    --vert-soft:  #DFEDE6;
+    --ambre:      #8C5D0B;
+    --ambre-soft: #F5EAD6;
+
+    --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --f-body:    "Source Serif 4", Georgia, "Times New Roman", serif;
+    --f-mono:    "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+    --measure: 68ch;
+    --wide: 61rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:      #0E1216;
+      --surface:    #161B21;
+      --surface-2:  #1D242C;
+      --ink:        #E6EAF0;
+      --ink-2:      #A0AAB8;
+      --ink-3:      #78838F;
+      --rule:       #29313A;
+      --rule-soft:  #1F262E;
+      --encre:      #93A7F2;
+      --encre-soft: #1A2340;
+      --cachet:     #EA7C72;
+      --cachet-soft:#301A18;
+      --vert:       #63C193;
+      --vert-soft:  #14291F;
+      --ambre:      #D9A441;
+      --ambre-soft: #2B2214;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:      #0E1216;
+    --surface:    #161B21;
+    --surface-2:  #1D242C;
+    --ink:        #E6EAF0;
+    --ink-2:      #A0AAB8;
+    --ink-3:      #78838F;
+    --rule:       #29313A;
+    --rule-soft:  #1F262E;
+    --encre:      #93A7F2;
+    --encre-soft: #1A2340;
+    --cachet:     #EA7C72;
+    --cachet-soft:#301A18;
+    --vert:       #63C193;
+    --vert-soft:  #14291F;
+    --ambre:      #D9A441;
+    --ambre-soft: #2B2214;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 17px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--encre); color: var(--surface); }
+
+  a { color: var(--encre); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:focus-visible, .toc a:focus-visible {
+    outline: 2px solid var(--encre);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* ---------- ossature ---------- */
+
+  .page {
+    max-width: var(--wide);
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .layout { display: block; }
+
+  @media (min-width: 1120px) {
+    .page { max-width: 78rem; }
+    .layout {
+      display: grid;
+      grid-template-columns: 13rem minmax(0, 1fr);
+      gap: 4rem;
+      align-items: start;
+    }
+    .layout > .col { margin-inline: 0; }
+  }
+
+  .col { min-width: 0; max-width: var(--measure); margin-inline: auto; }
+  .col > * { margin-inline: 0; }
+
+  /* ---------- en-tête ---------- */
+
+  header.masthead {
+    border-bottom: 1px solid var(--rule);
+    padding: 3.5rem 0 2.25rem;
+    margin-bottom: 3rem;
+  }
+
+  .eyebrow {
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 1.1rem;
+  }
+
+  h1 {
+    font-family: var(--f-display);
+    font-weight: 800;
+    font-size: clamp(2.4rem, 6vw, 3.9rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    margin: 0 0 1.1rem;
+  }
+
+  .dek {
+    font-size: 1.16rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 46ch;
+    margin: 0 0 1.8rem;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  .meta b { color: var(--ink-2); font-weight: 500; }
+
+  /* ---------- sommaire ---------- */
+
+  .toc { display: none; }
+
+  @media (min-width: 1120px) {
+    .toc {
+      display: block;
+      position: sticky;
+      top: 2.5rem;
+      font-family: var(--f-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+    .toc p {
+      margin: 0 0 0.9rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      font-size: 0.688rem;
+    }
+    .toc ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      border-left: 1px solid var(--rule);
+    }
+    .toc a {
+      display: block;
+      padding: 0.15rem 0 0.15rem 0.85rem;
+      margin-left: -1px;
+      border-left: 2px solid transparent;
+      color: var(--ink-2);
+      text-decoration: none;
+    }
+    .toc a:hover { color: var(--ink); }
+    .toc a[aria-current="true"] {
+      color: var(--encre);
+      border-left-color: var(--encre);
+      font-weight: 500;
+    }
+    .toc .num { color: var(--ink-3); margin-right: 0.4rem; }
+  }
+
+  /* ---------- sections ---------- */
+
+  section { margin-bottom: 4.5rem; scroll-margin-top: 2rem; }
+
+  h2 {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 1.72rem;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    margin: 0 0 1.4rem;
+    padding-top: 1.2rem;
+    border-top: 2px solid var(--ink);
+  }
+  h2 .num {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--encre);
+    margin-bottom: 0.5rem;
+  }
+
+  h3 {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 1.06rem;
+    letter-spacing: -0.005em;
+    margin: 2.6rem 0 0.9rem;
+    text-wrap: balance;
+  }
+
+  p { margin: 0 0 1.15rem; }
+  p:last-child { margin-bottom: 0; }
+
+  strong { font-weight: 600; }
+  em { font-style: italic; color: var(--ink-2); }
+
+  code {
+    font-family: var(--f-mono);
+    font-size: 0.855em;
+    background: var(--surface-2);
+    padding: 0.1em 0.34em;
+    border-radius: 3px;
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  ul.plain {
+    list-style: none;
+    margin: 0 0 1.3rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  ul.plain > li {
+    padding-left: 1.5rem;
+    position: relative;
+  }
+  ul.plain > li::before {
+    content: "";
+    position: absolute;
+    left: 0.15rem;
+    top: 0.68em;
+    width: 0.5rem;
+    height: 1px;
+    background: var(--encre);
+  }
+
+  /* ---------- blocs sortants ---------- */
+
+  .bleed { max-width: none; }
+  @media (min-width: 1120px) {
+    .bleed { width: min(58rem, calc(100vw - 20rem)); }
+  }
+
+  figure {
+    margin: 2.2rem 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    color: var(--ink-2);
+  }
+  .figframe {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.6rem 1.4rem 1.2rem;
+    overflow-x: auto;
+  }
+  .figframe > svg { min-width: 30rem; }
+  figcaption {
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--ink-3);
+    margin-top: 0.9rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--rule);
+  }
+
+  /* ---------- notes ---------- */
+
+  .note {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--ink-3);
+    border-radius: 3px;
+    padding: 1.1rem 1.25rem;
+    margin: 1.8rem 0;
+    font-size: 0.95rem;
+  }
+  .note .label {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.656rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    color: var(--ink-3);
+  }
+  .note p:last-child { margin-bottom: 0; }
+  .note.piege       { border-left-color: var(--ambre); background: var(--ambre-soft); }
+  .note.piege .label{ color: var(--ambre); }
+  .note.preuve      { border-left-color: var(--vert); background: var(--vert-soft); }
+  .note.preuve .label{ color: var(--vert); }
+  .note.retenir     { border-left-color: var(--encre); background: var(--encre-soft); }
+  .note.retenir .label{ color: var(--encre); }
+
+  /* ---------- tableaux ---------- */
+
+  .tablewrap { overflow-x: auto; margin: 1.8rem 0; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 26rem;
+    font-size: 0.9rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.62rem 0.9rem 0.62rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  td code { background: none; padding: 0; color: var(--encre); }
+  tr:last-child td { border-bottom: none; }
+  .num-cell { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+
+  .code-401 { color: var(--ambre); }
+  .code-403 { color: var(--cachet); }
+  .code-200, .code-404 { color: var(--vert); }
+  .code-404 { color: var(--ink-2); }
+
+  /* ---------- anatomie du JWT ---------- */
+
+  .jwt {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.4rem;
+    margin: 1.8rem 0;
+  }
+  .jwt .string {
+    font-family: var(--f-mono);
+    font-size: 0.83rem;
+    line-height: 1.9;
+    word-break: break-all;
+    margin-bottom: 1.3rem;
+  }
+  .jwt .seg { padding: 0.12em 0.15em; border-radius: 2px; }
+  .seg-h { color: var(--encre);  background: var(--encre-soft); }
+  .seg-p { color: var(--vert);   background: var(--vert-soft); }
+  .seg-s { color: var(--cachet); background: var(--cachet-soft); }
+  .jwt .dot { color: var(--ink-3); font-weight: 600; }
+
+  .jwt .parts {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 640px) {
+    .jwt .parts { grid-template-columns: repeat(3, 1fr); }
+  }
+  .jwt .part { border-top: 2px solid var(--rule); padding-top: 0.7rem; }
+  .jwt .part.h { border-top-color: var(--encre); }
+  .jwt .part.p { border-top-color: var(--vert); }
+  .jwt .part.s { border-top-color: var(--cachet); }
+  .jwt .part b {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
+  }
+  .jwt .part.h b { color: var(--encre); }
+  .jwt .part.p b { color: var(--vert); }
+  .jwt .part.s b { color: var(--cachet); }
+  .jwt .part span { font-size: 0.87rem; color: var(--ink-2); line-height: 1.45; display: block; }
+
+  pre {
+    font-family: var(--f-mono);
+    font-size: 0.8rem;
+    line-height: 1.65;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.1rem 1.2rem;
+    overflow-x: auto;
+    margin: 1.6rem 0;
+    color: var(--ink);
+  }
+  pre .c { color: var(--ink-3); }
+  pre .k { color: var(--encre); }
+
+  /* ---------- arbre du realm ---------- */
+
+  .tree {
+    font-family: var(--f-mono);
+    font-size: 0.83rem;
+    line-height: 1.85;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.3rem 1.4rem;
+    margin: 1.8rem 0;
+    overflow-x: auto;
+  }
+  .tree .lvl { color: var(--ink-3); }
+  .tree .realm { color: var(--encre); font-weight: 600; }
+  .tree .master { color: var(--ink-3); }
+  .tree .desc { color: var(--ink-2); }
+
+  /* ---------- récapitulatif ---------- */
+
+  .recap {
+    display: grid;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 1.8rem 0 0;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 720px) {
+    .recap { grid-template-columns: 1fr 1fr; }
+  }
+  .recap div {
+    background: var(--surface);
+    padding: 1.1rem 1.25rem;
+  }
+  .recap b {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--encre);
+    margin-bottom: 0.4rem;
+  }
+  .recap span { font-size: 0.93rem; line-height: 1.5; color: var(--ink-2); }
+
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    line-height: 1.7;
+  }
+
+
+  /* Les schemas heritent des tokens : un attribut de presentation cede toujours
+     devant une regle CSS, donc les hex litteraux du SVG sont remappes ici. */
+  figure svg [stroke="#27409A"] { stroke: var(--encre); }
+  figure svg [fill="#27409A"]   { fill:   var(--encre); }
+  figure svg [stroke="#A82F27"] { stroke: var(--cachet); }
+  figure svg [fill="#A82F27"]   { fill:   var(--cachet); }
+  figure svg [stroke="#1F6B4A"] { stroke: var(--vert); }
+  figure svg [fill="#1F6B4A"]   { fill:   var(--vert); }
+
+  .refus { color: var(--cachet); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+  html { scroll-behavior: smooth; }
+</style>
+
+<div class="page">
+
+  <header class="masthead">
+    <p class="eyebrow">Projet springsecurity · Phase 1 · Récapitulatif</p>
+    <h1>Anatomie d'un laissez-passer</h1>
+    <p class="dek">Ce qu'est un access token, comment Keycloak l'émet, comment ton API le
+      vérifie sans jamais voir ton mot de passe, et comment il se transforme en droits.</p>
+    <div class="meta">
+      <span><b>Realm</b> demo-bank</span>
+      <span><b>Keycloak</b> :8081</span>
+      <span><b>Resource Server</b> :8080</span>
+      <span><b>Flow</b> authorization_code + PKCE</span>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <nav class="toc" aria-label="Sommaire">
+      <p>Sommaire</p>
+      <ol>
+        <li><a href="#s1"><span class="num">1</span>Le problème</a></li>
+        <li><a href="#s2"><span class="num">2</span>Le token</a></li>
+        <li><a href="#s3"><span class="num">3</span>La validation</a></li>
+        <li><a href="#s4"><span class="num">4</span>Les droits</a></li>
+        <li><a href="#s5"><span class="num">5</span>Keycloak</a></li>
+        <li><a href="#s6"><span class="num">6</span>Les flows</a></li>
+        <li><a href="#recap"><span class="num">§</span>En une phrase</a></li>
+      </ol>
+    </nav>
+
+    <div class="col">
+
+      <!-- ================= 1 ================= -->
+      <section id="s1">
+        <h2><span class="num">01 · Le point de départ</span>Le problème que tout ça résout</h2>
+
+        <p>Sans OAuth2, pour que Swagger UI ou Postman appelle <code>/api/books</code>, il
+          faudrait leur donner <strong>ton mot de passe</strong>. Trois conséquences : chaque
+          client détient un secret permanent, ton API doit stocker et vérifier des mots de
+          passe, et révoquer un accès veut dire changer le mot de passe pour tout le monde.</p>
+
+        <p>OAuth2 casse ça en séparant <strong>prouver qui tu es</strong> — le travail de
+          Keycloak — de <strong>servir les données</strong> — le travail de ton API. Le mot de
+          passe ne circule qu'entre toi et Keycloak. Ton API ne le voit jamais : elle n'a
+          d'ailleurs aucune table d'utilisateurs.</p>
+
+        <figure class="bleed">
+          <div class="figframe">
+            <svg viewBox="0 0 720 300" role="img" aria-label="Le mot de passe circule uniquement entre le client et Keycloak ; seul le token franchit la limite vers l'API.">
+              <defs>
+                <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="currentColor"/>
+                </marker>
+                <marker id="a1r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="#A82F27"/>
+                </marker>
+                <marker id="a1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="#27409A"/>
+                </marker>
+              </defs>
+
+              <!-- limite -->
+              <line x1="500" y1="30" x2="500" y2="285" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.45"/>
+              <text x="500" y="20" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity="0.75">l'API ne voit jamais tes identifiants</text>
+
+              <!-- boîtes -->
+              <rect x="30" y="110" width="170" height="72" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="115" y="140" text-anchor="middle" font-family="Archivo, sans-serif" font-size="14" font-weight="700" fill="currentColor">Le client</text>
+              <text x="115" y="160" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity="0.7">Swagger UI · Postman</text>
+
+              <rect x="270" y="110" width="170" height="72" rx="3" fill="none" stroke="#27409A" stroke-width="1.5"/>
+              <text x="355" y="140" text-anchor="middle" font-family="Archivo, sans-serif" font-size="14" font-weight="700" fill="#27409A">Keycloak</text>
+              <text x="355" y="160" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#27409A" opacity="0.8">:8081 / demo-bank</text>
+
+              <rect x="545" y="110" width="150" height="72" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="620" y="140" text-anchor="middle" font-family="Archivo, sans-serif" font-size="14" font-weight="700" fill="currentColor">Ton API</text>
+              <text x="620" y="160" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity="0.7">:8080 Spring</text>
+
+              <!-- 1 identifiants -->
+              <line x1="200" y1="132" x2="262" y2="132" stroke="#A82F27" stroke-width="1.5" marker-end="url(#a1r)"/>
+              <text x="231" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#A82F27">1 · mot de passe</text>
+
+              <!-- 2 token -->
+              <line x1="262" y1="162" x2="200" y2="162" stroke="#27409A" stroke-width="1.5" marker-end="url(#a1b)"/>
+              <text x="231" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#27409A">2 · token</text>
+
+              <!-- 3 bearer -->
+              <path d="M 115 182 L 115 245 L 620 245 L 620 190" fill="none" stroke="#27409A" stroke-width="1.5" marker-end="url(#a1b)"/>
+              <text x="367" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#27409A">3 · Authorization: Bearer eyJhbGciOiJSUzI1NiIs…</text>
+            </svg>
+          </div>
+          <figcaption>Le mot de passe (rouge) reste à gauche de la limite. Seul le token la
+            franchit — et il ne permet pas de remonter au mot de passe.</figcaption>
+        </figure>
+
+        <h3>Quatre rôles, tout le vocabulaire en découle</h3>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Rôle OAuth2</th><th>Qui, chez toi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Resource Owner</strong></td><td>toi, l'humain — <code>andriy</code> ou <code>marie</code></td></tr>
+              <tr><td><strong>Client</strong></td><td>l'application qui veut accéder — Swagger UI, Postman, demain Angular</td></tr>
+              <tr><td><strong>Authorization Server</strong></td><td>Keycloak, sur <code>:8081</code></td></tr>
+              <tr><td><strong>Resource Server</strong></td><td>ton Spring Boot, sur <code>:8080</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note piege">
+          <span class="label">Piège de vocabulaire</span>
+          <p>« Client » ne veut pas dire « utilisateur ». Le client, c'est le <strong>logiciel</strong>.
+            C'est pour ça que tu as trois clients Keycloak — <code>swagger-ui</code>,
+            <code>postman</code>, <code>spring-api-client</code> — et seulement deux utilisateurs.</p>
+        </div>
+      </section>
+
+      <!-- ================= 2 ================= -->
+      <section id="s2">
+        <h2><span class="num">02 · L'objet</span>Le token : un laissez-passer signé</h2>
+
+        <p>Un <strong>access token</strong> est une chaîne que Keycloak émet après t'avoir
+          authentifié, et que le client joint à chaque requête. Chez toi c'est un
+          <strong>JWT</strong> — <em>JSON Web Token</em> — trois parties séparées par des
+          points, encodées en base64url.</p>
+
+        <div class="jwt">
+          <div class="string">
+            <span class="seg seg-h">eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9</span><span class="dot">.</span><span class="seg seg-p">eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwODEvcmVhbG1zL2RlbW8tYmFuayIsInN1YiI6ImE3ZjMiLCJleHAiOjE3NTYxMjM0NTZ9</span><span class="dot">.</span><span class="seg seg-s">Xa3f9d0KpQ7vLm2ZrTb8Nh4yWc6JsE1u</span>
+          </div>
+          <div class="parts">
+            <div class="part h"><b>Header</b><span>L'algorithme de signature — <code>RS256</code>, RSA + SHA-256.</span></div>
+            <div class="part p"><b>Payload</b><span>Les <em>claims</em> : ce que Keycloak affirme à ton sujet.</span></div>
+            <div class="part s"><b>Signature</b><span>La preuve que le tout vient bien de Keycloak.</span></div>
+          </div>
+        </div>
+
+        <div class="note retenir">
+          <span class="label">Le point contre-intuitif</span>
+          <p>Le payload n'est <strong>pas chiffré</strong>. Il est seulement encodé : n'importe
+            qui peut coller un token sur jwt.io et le lire. Ce qui protège le token n'est pas le
+            secret de son contenu, c'est la <strong>signature</strong>. Keycloak signe
+            header + payload avec sa clé privée RSA ; changer un seul caractère du payload
+            invalide la signature.</p>
+          <p>Deux règles en découlent : <strong>jamais de donnée sensible dans un JWT</strong>,
+            et un token intercepté est utilisable tel quel par l'intercepteur. C'est un token
+            <em>bearer</em> — littéralement « au porteur », comme un billet de train.</p>
+        </div>
+
+        <h3>Les claims qui comptent dans ton projet</h3>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Claim</th><th>Sens</th><th>Où tu le vois</th></tr></thead>
+            <tbody>
+              <tr><td><code>iss</code></td><td><em>issuer</em> — qui a émis le token</td><td><code>MainController.profile</code></td></tr>
+              <tr><td><code>sub</code></td><td><em>subject</em> — l'identifiant unique de l'utilisateur</td><td>idem</td></tr>
+              <tr><td><code>exp</code></td><td>expiration, ~5 min par défaut</td><td>validé par Spring</td></tr>
+              <tr><td><code>preferred_username</code></td><td><code>andriy</code>, <code>marie</code></td><td><code>/api/hello</code></td></tr>
+              <tr><td><code>realm_access.roles</code></td><td><strong>les rôles</strong> — <code>["USER","ADMIN"]</code></td><td>tout l'objet de ton converter</td></tr>
+              <tr><td><code>scope</code></td><td>les permissions déléguées au client</td><td>authorities <code>SCOPE_*</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Trois types de token, trois usages</h3>
+
+        <ul class="plain">
+          <li><strong>Access token</strong> — le laissez-passer. Court (minutes), envoyé à chaque
+            appel API. C'est le seul que ton API regarde.</li>
+          <li><strong>Refresh token</strong> — sert uniquement à demander un nouvel access token
+            à Keycloak quand celui-ci expire, sans se reconnecter. Longue durée, jamais envoyé
+            à ton API.</li>
+          <li><strong>ID token</strong> — spécifique à OIDC : il décrit <em>qui est connecté</em>
+            pour le client (nom, email). De la matière pour l'interface, pas pour
+            l'autorisation. Ton API l'ignore.</li>
+        </ul>
+
+        <div class="note piege">
+          <span class="label">Pourquoi une durée si courte</span>
+          <p>Il n'existe <strong>aucun moyen d'invalider un JWT déjà émis</strong>. Ton API ne
+            consulte pas Keycloak à chaque requête — c'est justement l'intérêt — donc si tu
+            désactives <code>marie</code> dans Keycloak, son token reste valide jusqu'à
+            <code>exp</code>. Un access token court limite cette fenêtre. Le refresh token, lui,
+            est vérifié par Keycloak à chaque usage et peut être révoqué.</p>
+        </div>
+      </section>
+
+      <!-- ================= 3 ================= -->
+      <section id="s3">
+        <h2><span class="num">03 · Le contrôle</span>Comment ton API valide un token</h2>
+
+        <p>Tout part d'une seule ligne, dans <code>application-dev.yml</code> :</p>
+
+        <pre><span class="k">issuer-uri</span>: http://localhost:8081/realms/demo-bank</pre>
+
+        <p>Cette ligne déclenche deux mécaniques distinctes : une au démarrage, une à chaque
+          requête.</p>
+
+        <figure class="bleed">
+          <div class="figframe">
+            <svg viewBox="0 0 720 350" role="img" aria-label="Au démarrage Spring récupère la clé publique de Keycloak par la découverte OIDC ; à chaque requête il vérifie signature, issuer et expiration, sinon 401.">
+              <defs>
+                <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="currentColor"/>
+                </marker>
+                <marker id="a2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="#A82F27"/>
+                </marker>
+              </defs>
+
+              <!-- bande 1 -->
+              <text x="0" y="14" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="#27409A">AU DÉMARRAGE DU CONTEXTE — UNE SEULE FOIS</text>
+
+              <rect x="0" y="34" width="150" height="58" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="75" y="60" text-anchor="middle" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="currentColor">Spring</text>
+              <text x="75" y="77" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">:8080</text>
+
+              <line x1="150" y1="63" x2="252" y2="63" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+              <text x="201" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor">GET</text>
+
+              <rect x="255" y="34" width="200" height="58" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="355" y="58" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">.well-known/</text>
+              <text x="355" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">openid-configuration</text>
+
+              <line x1="455" y1="63" x2="557" y2="63" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+              <text x="506" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor">url du JWKS</text>
+
+              <rect x="560" y="34" width="160" height="58" rx="3" fill="none" stroke="#27409A" stroke-width="1.5"/>
+              <text x="640" y="58" text-anchor="middle" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="#27409A">Clé publique</text>
+              <text x="640" y="75" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#27409A" opacity="0.85">RSA · JWKS</text>
+
+              <path d="M 640 92 L 640 116 L 75 116 L 75 96" fill="none" stroke="#27409A" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+              <text x="357" y="133" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#27409A">conservée dans le NimbusJwtDecoder</text>
+
+              <line x1="0" y1="163" x2="720" y2="163" stroke="currentColor" stroke-width="1" opacity="0.25"/>
+
+              <!-- bande 2 -->
+              <text x="0" y="192" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="#27409A">À CHAQUE REQUÊTE PORTANT UN BEARER</text>
+
+              <rect x="0" y="212" width="150" height="58" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="75" y="238" text-anchor="middle" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="currentColor">Le token</text>
+              <text x="75" y="255" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">eyJhbGciOi…</text>
+
+              <line x1="150" y1="241" x2="192" y2="241" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+
+              <rect x="196" y="212" width="160" height="58" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="276" y="236" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="currentColor">signature</text>
+              <text x="276" y="254" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">via la clé publique</text>
+
+              <line x1="356" y1="241" x2="392" y2="241" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+
+              <rect x="396" y="212" width="130" height="58" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="461" y="236" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="currentColor">iss</text>
+              <text x="461" y="254" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">= demo-bank</text>
+
+              <line x1="526" y1="241" x2="562" y2="241" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+
+              <rect x="566" y="212" width="130" height="58" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="631" y="236" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="currentColor">exp</text>
+              <text x="631" y="254" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">non périmé</text>
+
+              <!-- sortie 401 -->
+              <path d="M 276 270 L 276 305 L 430 305" fill="none" stroke="#A82F27" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <path d="M 461 270 L 461 305" fill="none" stroke="#A82F27" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <path d="M 631 270 L 631 305 L 520 305" fill="none" stroke="#A82F27" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a2r)"/>
+              <rect x="430" y="315" width="90" height="28" rx="3" fill="none" stroke="#A82F27" stroke-width="1.5"/>
+              <text x="475" y="334" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#A82F27">401</text>
+              <text x="545" y="334" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#A82F27">si l'un des trois échoue</text>
+            </svg>
+          </div>
+          <figcaption>La clé publique n'est récupérée qu'une fois, au démarrage. Ensuite chaque
+            requête est vérifiée hors ligne — ton API ne rappelle jamais Keycloak.</figcaption>
+        </figure>
+
+        <p>Deux conséquences que tu as déjà consignées, et qui s'expliquent toutes les deux
+          par ce schéma :</p>
+
+        <ul class="plain">
+          <li><strong>L'application ne démarre pas si Keycloak est injoignable</strong>, alors
+            qu'une base absente ne se voit que plus tard. C'est l'appel <code>.well-known</code>
+            au boot : le décodeur ne peut pas se construire sans la clé.</li>
+          <li>Dans <code>BookRbacIT</code>, tu détiens <strong>deux clés RSA</strong>, dont une
+            jamais publiée dans le JWKS. Un token aux claims parfaits mais signé par cette
+            seconde clé doit être rejeté.</li>
+        </ul>
+
+        <div class="note preuve">
+          <span class="label">Contre-épreuve</span>
+          <p>Sans ce second jeu de clés, rien ne prouverait que la vérification de signature a
+            réellement lieu — le test passerait tout aussi bien si Spring croyait le contenu du
+            token sur parole.</p>
+        </div>
+      </section>
+
+      <!-- ================= 4 ================= -->
+      <section id="s4">
+        <h2><span class="num">04 · La traduction</span>Du token aux droits</h2>
+
+        <p>Le token dit <code>realm_access.roles = ["USER","ADMIN"]</code>. Spring Security, lui,
+          raisonne en <strong>authorities</strong> — de simples chaînes portées par
+          l'<code>Authentication</code>. Il faut donc traduire.</p>
+
+        <p>Par défaut, Spring ne lit <strong>que</strong> le claim <code>scope</code> et produit
+          des <code>SCOPE_read</code>, <code>SCOPE_profile</code>… Les rôles du realm sont purement
+          ignorés, donc tous tes <code>hasRole(...)</code> échoueraient. C'est exactement ce que
+          répare <code>KeycloakRealmRoleConverter</code> :</p>
+
+        <pre>Collection&lt;GrantedAuthority&gt; authorities = new ArrayList&lt;&gt;(scopeConverter.convert(jwt));
+<span class="c">//                                        on GARDE les SCOPE_*, on ne les remplace pas</span>
+...
+.map(role -&gt; new SimpleGrantedAuthority(<span class="k">"ROLE_"</span> + role))</pre>
+
+        <div class="note piege">
+          <span class="label">Le préfixe n'est pas décoratif</span>
+          <p><code>hasRole("ADMIN")</code> teste littéralement la présence de l'authority
+            <code>ROLE_ADMIN</code> — c'est un sucre syntaxique de Spring.
+            <code>hasAuthority("ADMIN")</code> échouerait ; il faudrait écrire
+            <code>hasAuthority("ROLE_ADMIN")</code>.</p>
+        </div>
+
+        <h3>La chaîne complète, requête par requête</h3>
+
+        <figure class="bleed">
+          <div class="figframe">
+            <svg viewBox="0 0 720 400" role="img" aria-label="La requête traverse le filtre bearer, le décodeur JWT, le converter de rôles puis le filtre d'autorisation ; elle sort en 401 au décodeur et en 403 au filtre d'autorisation.">
+              <defs>
+                <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="currentColor"/>
+                </marker>
+                <marker id="a3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="#A82F27"/>
+                </marker>
+              </defs>
+
+              <text x="10" y="16" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity="0.7">Authorization: Bearer eyJhbGciOiJSUzI1NiIs…</text>
+              <line x1="215" y1="26" x2="215" y2="44" stroke="currentColor" stroke-width="1.5" marker-end="url(#a3)"/>
+
+              <!-- étape 1 -->
+              <rect x="10" y="48" width="410" height="52" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="28" y="70" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="currentColor">BearerTokenAuthenticationFilter</text>
+              <text x="28" y="88" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.7">extrait le token de l'en-tête</text>
+              <line x1="215" y1="100" x2="215" y2="118" stroke="currentColor" stroke-width="1.5" marker-end="url(#a3)"/>
+
+              <!-- étape 2 -->
+              <rect x="10" y="122" width="410" height="52" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="28" y="144" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="currentColor">NimbusJwtDecoder</text>
+              <text x="28" y="162" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.7">signature · iss · exp</text>
+              <line x1="215" y1="174" x2="215" y2="192" stroke="currentColor" stroke-width="1.5" marker-end="url(#a3)"/>
+
+              <!-- sortie 401 -->
+              <path d="M 420 148 L 520 148" fill="none" stroke="#A82F27" stroke-width="1.5" marker-end="url(#a3r)"/>
+              <rect x="524" y="132" width="60" height="32" rx="3" fill="none" stroke="#A82F27" stroke-width="1.5"/>
+              <text x="554" y="153" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#A82F27">401</text>
+              <text x="594" y="146" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#A82F27">qui</text>
+              <text x="594" y="160" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#A82F27">es-tu ?</text>
+
+              <!-- étape 3 -->
+              <rect x="10" y="196" width="410" height="52" rx="3" fill="none" stroke="#27409A" stroke-width="1.5"/>
+              <text x="28" y="218" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="#27409A">KeycloakRealmRoleConverter</text>
+              <text x="28" y="236" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#27409A" opacity="0.85">realm_access.roles → ROLE_USER, ROLE_ADMIN</text>
+              <line x1="215" y1="248" x2="215" y2="266" stroke="currentColor" stroke-width="1.5" marker-end="url(#a3)"/>
+
+              <!-- étape 4 -->
+              <rect x="10" y="270" width="410" height="52" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="28" y="292" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="currentColor">AuthorizationFilter</text>
+              <text x="28" y="310" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.7">confronte aux règles de SecurityConfig</text>
+              <line x1="215" y1="322" x2="215" y2="340" stroke="currentColor" stroke-width="1.5" marker-end="url(#a3)"/>
+
+              <!-- sortie 403 -->
+              <path d="M 420 296 L 520 296" fill="none" stroke="#A82F27" stroke-width="1.5" marker-end="url(#a3r)"/>
+              <rect x="524" y="280" width="60" height="32" rx="3" fill="none" stroke="#A82F27" stroke-width="1.5"/>
+              <text x="554" y="301" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#A82F27">403</text>
+              <text x="594" y="294" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#A82F27">as-tu le</text>
+              <text x="594" y="308" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#A82F27">droit ?</text>
+
+              <!-- étape 5 -->
+              <rect x="10" y="344" width="410" height="48" rx="3" fill="none" stroke="#1F6B4A" stroke-width="1.5"/>
+              <text x="28" y="366" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="#1F6B4A">BookController</text>
+              <text x="28" y="383" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#1F6B4A" opacity="0.85">ton code métier — enfin atteint</text>
+            </svg>
+          </div>
+          <figcaption>Deux sorties, deux questions différentes. Un 404 ne peut venir que de la
+            dernière boîte, celle du code métier.</figcaption>
+        </figure>
+
+        <h3>401 contre 403 — la distinction à ne jamais perdre</h3>
+
+        <ul class="plain">
+          <li><strong>401 Unauthorized</strong> = <em>qui es-tu ?</em> Pas de token, token expiré,
+            signature invalide, mauvais issuer. On s'arrête au décodeur. Le nom du code HTTP est
+            historiquement mal choisi : il devrait dire <em>Unauthenticated</em>.</li>
+          <li><strong>403 Forbidden</strong> = <em>je sais qui tu es, mais tu n'as pas le
+            droit.</em> Token parfaitement valide, rôle insuffisant. On s'arrête à
+            l'<code>AuthorizationFilter</code>.</li>
+        </ul>
+
+        <div class="note preuve">
+          <span class="label">Contre-épreuve du 25 août</span>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Requête</th><th>Code</th><th>Ce que ça prouve</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><code>DELETE /api/books/1</code><br>token de <strong>marie</strong> (USER)</td>
+                  <td class="num-cell code-403">403</td>
+                  <td>arrêtée par l'<code>AuthorizationFilter</code> — elle n'atteint jamais le contrôleur</td>
+                </tr>
+                <tr>
+                  <td><code>DELETE /api/books/1</code><br>token d'<strong>andriy</strong> (ADMIN)</td>
+                  <td class="num-cell code-404">404</td>
+                  <td>elle a franchi le filtre et atteint un contrôleur qui ne trouve rien en base</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Le 404 est ici une <em>bonne</em> nouvelle : il ne peut venir que du code métier.</p>
+        </div>
+
+        <h3>Tes règles, dans l'ordre où elles sont évaluées</h3>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Méthode</th><th>Chemin</th><th>Rôle requis</th></tr></thead>
+            <tbody>
+              <tr><td class="num-cell">PUT</td><td><code>/api/books/**</code></td><td>ADMIN</td></tr>
+              <tr><td class="num-cell">DELETE</td><td><code>/api/books/**</code></td><td>ADMIN</td></tr>
+              <tr><td class="num-cell">GET</td><td><code>/api/books/**</code></td><td>USER</td></tr>
+              <tr><td class="num-cell">POST</td><td><code>/api/books</code></td><td>USER</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note piege">
+          <span class="label">L'ordre est signifiant</span>
+          <p>La <strong>première règle qui matche gagne</strong>. PUT et DELETE sont déclarés
+            avant le GET plus large : dans l'ordre inverse, un <code>hasRole("USER")</code> placé
+            en premier laisserait passer les suppressions.</p>
+        </div>
+      </section>
+
+      <!-- ================= 5 ================= -->
+      <section id="s5">
+        <h2><span class="num">05 · L'émetteur</span>Keycloak : la carte du territoire</h2>
+
+        <div class="tree">
+          <div>Keycloak <span class="lvl">(:8081)</span></div>
+          <div><span class="lvl">│</span></div>
+          <div><span class="lvl">├──</span> <span class="master">realm master</span> <span class="lvl">·····</span> <span class="desc">administration de Keycloak lui-même — n'y mets jamais ton appli</span></div>
+          <div><span class="lvl">│</span></div>
+          <div><span class="lvl">└──</span> <span class="realm">realm demo-bank</span> <span class="lvl">··</span> <span class="desc">ton univers applicatif, étanche</span></div>
+          <div><span class="lvl">&nbsp;&nbsp;&nbsp;&nbsp;│</span></div>
+          <div><span class="lvl">&nbsp;&nbsp;&nbsp;&nbsp;├── Rôles &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> <span class="desc">USER · ADMIN <em>(composite : ADMIN inclut USER)</em></span></div>
+          <div><span class="lvl">&nbsp;&nbsp;&nbsp;&nbsp;├── Utilisateurs</span> <span class="desc">andriy → ADMIN · marie → USER</span></div>
+          <div><span class="lvl">&nbsp;&nbsp;&nbsp;&nbsp;├── Clients &nbsp;&nbsp;&nbsp;&nbsp;</span> <span class="desc">spring-api-client <em>(confidentiel)</em></span></div>
+          <div><span class="lvl">&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> <span class="desc">swagger-ui · postman <em>(publics)</em></span></div>
+          <div><span class="lvl">&nbsp;&nbsp;&nbsp;&nbsp;└── Clés RSA &nbsp;&nbsp;</span> <span class="desc">la paire qui signe les tokens de ce realm</span></div>
+        </div>
+
+        <p>Le <strong>realm</strong> est un cloisonnement étanche : ses propres utilisateurs,
+          rôles, clients, et <strong>sa propre paire de clés de signature</strong>. C'est pour ça
+          que le claim <code>iss</code> est vérifié — un token du realm <code>master</code> doit
+          être rejeté par une API qui attend <code>demo-bank</code>.</p>
+
+        <h3>Le rôle composite</h3>
+
+        <p><code>ADMIN</code> inclut <code>USER</code>. Concrètement, le token d'andriy porte
+          <code>["USER","ADMIN"]</code>, les deux. C'est pourquoi <code>hasRole("USER")</code> sur
+          <code>GET /api/books</code> laisse aussi passer un administrateur, sans règle
+          supplémentaire.</p>
+
+        <div class="note piege">
+          <span class="label">Conséquence sur tes tests</span>
+          <p>Ta table d'exemples Cucumber n'écrit <strong>jamais</strong> <code>ADMIN</code> seul,
+            toujours <code>USER,ADMIN</code> : une ligne <code>ADMIN</code> seule décrirait un
+            token qui n'existe pas.</p>
+        </div>
+
+        <h3>Client public contre client confidentiel</h3>
+
+        <p>C'est la distinction qui commande tout le reste.</p>
+
+        <ul class="plain">
+          <li><strong>Confidentiel</strong> — il peut garder un secret, parce qu'il tourne sur un
+            serveur que tu contrôles. Il s'authentifie auprès de Keycloak avec un
+            <code>client_secret</code>. Chez toi : <code>spring-api-client</code>.</li>
+          <li><strong>Public</strong> — il tourne <strong>dans le navigateur ou sur le poste de
+            l'utilisateur</strong>. Tout ce qu'il contient est lisible : ouvrir les DevTools
+            suffit. Il ne peut donc porter aucun secret. Chez toi : <code>swagger-ui</code>,
+            <code>postman</code>, et demain <code>angular-ui</code>.</li>
+        </ul>
+
+        <div class="note retenir">
+          <span class="label">D'où le commentaire de ton application.yml</span>
+          <p>« Client public : pas de client-secret, et il ne faut surtout pas en inventer un —
+            Swagger UI l'exposerait dans le navigateur. » Un secret dans un client public n'est
+            pas un secret, c'est une illusion de sécurité.</p>
+        </div>
+
+        <h3>Pourquoi PKCE existe</h3>
+
+        <p>Le flow <code>authorization_code</code> fonctionne en deux temps : Keycloak te
+          redirige vers le client avec un <strong>code</strong> dans l'URL, puis le client échange
+          ce code contre un token.</p>
+
+        <p>Pour un client confidentiel, l'échange est protégé par le <code>client_secret</code> :
+          voler le code ne suffit pas. Pour un client public, il n'y a pas de secret —
+          <strong>quiconque intercepte le code peut l'échanger contre ton token</strong>. Et le
+          code voyage dans une URL de redirection, c'est-à-dire l'endroit le plus fuyant du web :
+          historique, logs, extensions de navigateur, une autre application qui aurait enregistré
+          le même schéma d'URL.</p>
+
+        <p><strong>PKCE</strong> — <em>Proof Key for Code Exchange</em>, prononcé « pixy » —
+          bouche ce trou avec un secret <strong>à usage unique, fabriqué à chaque
+          connexion</strong> :</p>
+
+        <pre><span class="c">1.</span> Le client tire un aléa         <span class="k">code_verifier</span>   <span class="c">gardé en mémoire, jamais envoyé</span>
+<span class="c">2.</span> Il en calcule le hash SHA-256  <span class="k">code_challenge</span>  <span class="c">envoyé avec la demande d'autorisation</span>
+<span class="c">3.</span> Keycloak mémorise le challenge et renvoie le code
+<span class="c">4.</span> Le client échange le code EN JOIGNANT le <span class="k">code_verifier</span>
+<span class="c">5.</span> Keycloak re-hashe le verifier et compare au challenge mémorisé</pre>
+
+        <p>Un attaquant qui vole le code ne possède pas le <code>code_verifier</code>, et il ne
+          peut pas le déduire du challenge — SHA-256 n'est pas réversible. L'échange échoue.
+          C'est le sens du <code>S256</code> sur tes clients : la méthode de hachage. La méthode
+          <code>plain</code>, où challenge = verifier, existe mais ne protège de rien.</p>
+
+        <div class="note preuve">
+          <span class="label">Contre-épreuve du 25 août</span>
+          <p>Une demande d'autorisation sans <code>code_challenge_method</code> est
+            <strong>refusée</strong> par Keycloak. PKCE n'est pas optionnel sur ces clients — la
+            configuration est vérifiée, pas seulement déclarée.</p>
+        </div>
+      </section>
+
+      <!-- ================= 6 ================= -->
+      <section id="s6">
+        <h2><span class="num">06 · Le parcours</span>Les flows, et où chacun vit chez toi</h2>
+
+        <p><strong>Password grant</strong> (<code>grant_type=password</code>) : le client envoie
+          <code>username</code> + <code>password</code> directement à Keycloak et reçoit un token.
+          Simple, scriptable en un <code>curl</code>… et pour cela même <strong>déconseillé, puis
+          retiré d'OAuth 2.1</strong> : il oblige le client à manipuler le mot de passe — ce que
+          tout OAuth2 cherchait à éviter — et il est incompatible avec la MFA ou un SSO.</p>
+
+        <p><strong>Authorization code + PKCE</strong> : le seul flow recommandé aujourd'hui pour
+          une application interactive.</p>
+
+        <figure class="bleed">
+          <div class="figframe">
+            <svg viewBox="0 0 720 500" role="img" aria-label="Séquence du flow authorization code avec PKCE entre le navigateur, Keycloak et l'API ; le mot de passe n'apparaît qu'entre le navigateur et Keycloak, et le code_verifier ne quitte jamais le client.">
+              <defs>
+                <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="currentColor"/>
+                </marker>
+                <marker id="a4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="#A82F27"/>
+                </marker>
+                <marker id="a4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="#27409A"/>
+                </marker>
+                <marker id="a4v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="#1F6B4A"/>
+                </marker>
+              </defs>
+
+              <!-- en-têtes de couloir -->
+              <rect x="30" y="14" width="180" height="44" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="120" y="34" text-anchor="middle" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="currentColor">Navigateur</text>
+              <text x="120" y="49" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">+ le client</text>
+
+              <rect x="280" y="14" width="160" height="44" rx="3" fill="none" stroke="#27409A" stroke-width="1.5"/>
+              <text x="360" y="34" text-anchor="middle" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="#27409A">Keycloak</text>
+              <text x="360" y="49" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#27409A" opacity="0.85">:8081</text>
+
+              <rect x="530" y="14" width="160" height="44" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="610" y="34" text-anchor="middle" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="currentColor">Ton API</text>
+              <text x="610" y="49" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">:8080</text>
+
+              <!-- lignes de vie -->
+              <line x1="120" y1="58" x2="120" y2="480" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity="0.4"/>
+              <line x1="360" y1="58" x2="360" y2="480" stroke="#27409A" stroke-width="1" stroke-dasharray="3 4" opacity="0.5"/>
+              <line x1="610" y1="58" x2="610" y2="480" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity="0.4"/>
+
+              <!-- garde du verifier -->
+              <path d="M 30 100 L 18 100 L 18 300 L 30 300" fill="none" stroke="#1F6B4A" stroke-width="1.5"/>
+              <text x="14" y="205" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#1F6B4A" transform="rotate(-90 14 205)">le code_verifier reste ici</text>
+
+              <!-- messages -->
+              <line x1="120" y1="100" x2="352" y2="100" stroke="currentColor" stroke-width="1.5" marker-end="url(#a4)"/>
+              <text x="236" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">1 · demande + code_challenge</text>
+
+              <line x1="360" y1="140" x2="128" y2="140" stroke="currentColor" stroke-width="1.5" marker-end="url(#a4)"/>
+              <text x="240" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">2 · la page de login</text>
+
+              <line x1="120" y1="180" x2="352" y2="180" stroke="#A82F27" stroke-width="1.5" marker-end="url(#a4r)"/>
+              <text x="236" y="172" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#A82F27">3 · andriy / password</text>
+
+              <line x1="360" y1="220" x2="128" y2="220" stroke="currentColor" stroke-width="1.5" marker-end="url(#a4)"/>
+              <text x="240" y="212" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">4 · redirection + code</text>
+
+              <line x1="120" y1="260" x2="352" y2="260" stroke="#1F6B4A" stroke-width="1.5" marker-end="url(#a4v)"/>
+              <text x="236" y="252" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#1F6B4A">5 · code + code_verifier</text>
+
+              <line x1="360" y1="300" x2="128" y2="300" stroke="#27409A" stroke-width="1.5" marker-end="url(#a4b)"/>
+              <text x="240" y="292" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#27409A">6 · access token</text>
+
+              <line x1="30" y1="330" x2="700" y2="330" stroke="currentColor" stroke-width="1" opacity="0.2"/>
+
+              <line x1="120" y1="370" x2="602" y2="370" stroke="#27409A" stroke-width="1.5" marker-end="url(#a4b)"/>
+              <text x="361" y="362" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#27409A">7 · GET /api/books — Authorization: Bearer …</text>
+
+              <rect x="618" y="386" width="86" height="46" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <text x="661" y="404" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor">signature</text>
+              <text x="661" y="418" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor">iss · exp</text>
+
+              <line x1="610" y1="460" x2="128" y2="460" stroke="#1F6B4A" stroke-width="1.5" marker-end="url(#a4v)"/>
+              <text x="369" y="452" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#1F6B4A">8 · 200 + les livres</text>
+            </svg>
+          </div>
+          <figcaption>Le mot de passe n'apparaît qu'à l'étape 3, entre le navigateur et Keycloak.
+            Le <code>code_verifier</code> ne sort du client qu'à l'étape 5, pour l'échange.</figcaption>
+        </figure>
+
+        <h3>Où en est ton projet</h3>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Client</th><th>Type</th><th>Flow</th><th>Redirect URI</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>swagger-ui</code></td><td>public</td><td>code + PKCE S256</td>
+                <td><code>localhost:8080/swagger-ui/oauth2-redirect.html</code></td>
+              </tr>
+              <tr>
+                <td><code>postman</code></td><td>public</td><td>code + PKCE S256</td>
+                <td><code>https://oauth.pstmn.io/v1/callback</code></td>
+              </tr>
+              <tr>
+                <td><code>spring-api-client</code></td><td>confidentiel</td><td>standard flow</td>
+                <td><code>localhost:8080/login/oauth2/code/*</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note retenir">
+          <span class="label">Un client par consommateur</span>
+          <p><code>swagger-ui</code> et <code>postman</code> sont volontairement distincts, alors
+            qu'ils sont configurés à l'identique : pouvoir en révoquer ou en auditer un sans
+            toucher aux autres. <code>angular-ui</code> suivra la même logique.</p>
+        </div>
+
+        <div class="note piege">
+          <span class="label">Ce qui reste sur le password grant</span>
+          <p>Uniquement <code>KeycloakRealmRolesIT</code>, et c'est délibéré : ce test vérifie le
+            <em>contenu</em> du token, pas la façon de l'obtenir, et un flow PKCE ne se scripte
+            pas sans navigateur. C'est la même raison qui a fait supprimer la requête
+            <code>Get Token</code> de la collection Postman.</p>
+        </div>
+
+        <p>Enfin, les <strong>redirect URIs restreintes</strong> relèvent du même mécanisme :
+          c'est l'unique adresse où Keycloak accepte de renvoyer le code. Un <code>*</code>
+          laisserait un attaquant se faire livrer le code chez lui. Ta contre-épreuve — une URI
+          non déclarée rejetée en <span class="refus">400</span> — teste exactement ça.</p>
+      </section>
+
+      <!-- ================= RECAP ================= -->
+      <section id="recap">
+        <h2><span class="num">§ · Le condensé</span>En une phrase par notion</h2>
+
+        <div class="recap">
+          <div><b>Token</b><span>Un laissez-passer signé, lisible par tous, valable quelques minutes, impossible à révoquer avant <code>exp</code>.</span></div>
+          <div><b>JWT</b><span>Header · payload · signature. C'est la signature qui protège, pas le secret du contenu.</span></div>
+          <div><b>Realm</b><span>Un univers Keycloak étanche, avec ses propres clés — d'où la vérification de <code>iss</code>.</span></div>
+          <div><b>Client public</b><span>Il tourne chez l'utilisateur et ne peut porter aucun secret. D'où PKCE.</span></div>
+          <div><b>PKCE</b><span>Un secret à usage unique par connexion, qui rend un code volé inutilisable.</span></div>
+          <div><b>401 · 403</b><span>Je ne sais pas qui tu es · Je le sais, et tu n'as pas le droit.</span></div>
+        </div>
+      </section>
+
+      <footer>
+        Récapitulatif établi le 27 août 2026 · realm demo-bank, Spring Boot 4 en Resource Server JWT.<br>
+        Aucun secret ne figure sur cette page : les tokens et clés montrés sont fabriqués pour l'illustration.
+      </footer>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+    if (!links.length || !('IntersectionObserver' in window)) return;
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+    var seen = {};
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+      var current = null;
+      Object.keys(map).forEach(function (id) { if (seen[id] && !current) current = id; });
+      links.forEach(function (a) {
+        a.setAttribute('aria-current', a.getAttribute('href') === '#' + current ? 'true' : 'false');
+      });
+    }, { rootMargin: '-10% 0px -70% 0px' });
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+  })();
+</script>
