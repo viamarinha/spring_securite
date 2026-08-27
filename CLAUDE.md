@@ -24,6 +24,15 @@ ses décisions durables sont remontées ici, mais lui seul garde le rationnel de
 écartées et les deux affirmations que le chantier a démenties en cours de route.
 En cas de divergence entre les fichiers, **CLAUDE.md fait foi**.
 
+📄 **`docs/token-keycloak.html` (2026-08-27)** — fiche de référence sur les tokens, Keycloak
+et PKCE : anatomie d'un JWT, validation par le resource server, 401 vs 403, séquence du flow.
+Ce n'est **pas** un journal de chantier comme `docs/plan-testcontainers.md` mais une
+explication des mécanismes : elle ne se périme que si les mécanismes changent. Le HTML est
+autonome (ouvrable tel quel) et aussi publié sur
+https://claude.ai/code/artifact/e37f26fe-81bc-4aa9-a29c-c8131e4195f1
+→ ⚠️ mettre à jour **le fichier**, puis republier : republier depuis un autre chemin
+   créerait une seconde page au lieu de mettre celle-ci à jour
+
 ✅ **Point bloquant du 2026-08-24 clos le 2026-08-25** — le mot de passe de `andriy` est
 `password`. L'explication n'est ni un changement ni une erreur de note : **l'environnement
 où ce mot de passe vivait n'existe plus**. Le projet a changé de machine (Linux Mint), et
