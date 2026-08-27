@@ -543,6 +543,7 @@
         <li><a href="#s4"><span class="num">4</span>Les droits</a></li>
         <li><a href="#s5"><span class="num">5</span>Keycloak</a></li>
         <li><a href="#s6"><span class="num">6</span>Les flows</a></li>
+        <li><a href="#s7"><span class="num">7</span>Dans ton code</a></li>
         <li><a href="#recap"><span class="num">§</span>En une phrase</a></li>
       </ol>
     </nav>
@@ -1182,6 +1183,131 @@
           c'est l'unique adresse où Keycloak accepte de renvoyer le code. Un <code>*</code>
           laisserait un attaquant se faire livrer le code chez lui. Ta contre-épreuve — une URI
           non déclarée rejetée en <span class="refus">400</span> — teste exactement ça.</p>
+      </section>
+
+      <!-- ================= S7 ================= -->
+      <section id="s7">
+        <h2><span class="num">07 · L'origine</span>La page de mot de passe ne vient pas de ton code</h2>
+
+        <p>Tu cliques sur <em>Authorize</em>, une page de connexion s'affiche, tu tapes ton mot de
+          passe. Réflexe naturel : chercher cette page dans le projet. <strong>Elle n'y est
+          pas.</strong> Aucun fichier de ton dépôt ne la contient, et c'est exactement ce que le
+          détour OAuth2 achète.</p>
+
+        <p>Le repère est dans la barre d'adresse : au moment où le formulaire apparaît, elle
+          affiche <code>localhost:8081</code>. Tu as quitté ton application.</p>
+
+        <h3>Trois programmes tournent sur ton poste</h3>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Qui</th><th>Où</th><th>Ce qu'il sert</th></tr></thead>
+            <tbody>
+              <tr><td>Ton navigateur</td><td>—</td><td>exécute Swagger UI, qui est du JavaScript</td></tr>
+              <tr><td>Ton Spring Boot</td><td><code>:8080</code></td><td>l'API, <em>et</em> les fichiers de Swagger UI</td></tr>
+              <tr><td>Keycloak (Docker)</td><td><code>:8081</code></td><td>la page de login et les tokens</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Une seule adresse est écrite, trois en découlent</h3>
+
+        <p>Ton dépôt ne contient qu'<strong>une</strong> adresse Keycloak : l'<code>issuer-uri</code>
+          du profil actif. Les trois adresses que le navigateur utilise ensuite — celle du
+          formulaire, celle de l'échange, celle des clés — ne sont écrites nulle part. Elles sont
+          <em>découvertes</em> à l'exécution.</p>
+
+        <figure class="bleed">
+          <div class="figframe">
+            <svg viewBox="0 0 720 290" role="img" aria-label="Une seule URL est écrite dans le dépôt, l'issuer-uri du profil dev ; l'appel au document de découverte de Keycloak en fait dériver trois adresses : authorization_endpoint qui sert la page de mot de passe, token_endpoint pour l'échange du code, et jwks_uri pour les clés de signature.">
+              <defs>
+                <marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <polygon points="0,0 10,5 0,10" fill="currentColor"/>
+                </marker>
+              </defs>
+
+              <!-- zone : ce qui est ecrit -->
+              <rect x="16" y="52" width="258" height="150" rx="4" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" opacity="0.45"/>
+              <text x="16" y="42" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.4" fill="currentColor" opacity="0.75">ÉCRIT · 1 VALEUR</text>
+
+              <rect x="36" y="76" width="218" height="102" rx="3" fill="none" stroke="#27409A" stroke-width="1.5"/>
+              <text x="145" y="98" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#27409A" opacity="0.85">application-dev.yml</text>
+              <text x="145" y="120" text-anchor="middle" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="#27409A">issuer-uri</text>
+              <text x="145" y="142" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor">localhost:8081/realms/</text>
+              <text x="145" y="157" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor">demo-bank</text>
+
+              <!-- traversee -->
+              <line x1="274" y1="127" x2="428" y2="127" stroke="currentColor" stroke-width="1.5" marker-end="url(#a7)"/>
+              <text x="351" y="113" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">GET /.well-known/</text>
+              <text x="351" y="127" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">openid-configuration</text>
+              <text x="351" y="150" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.6">via OpenApiConfig</text>
+              <text x="351" y="163" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.6">puis openapi.json</text>
+
+              <!-- zone : ce qui est decouvert -->
+              <rect x="436" y="26" width="268" height="238" rx="4" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" opacity="0.45"/>
+              <text x="436" y="16" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" letter-spacing="1.4" fill="currentColor" opacity="0.75">DÉCOUVERT · 3 ADRESSES</text>
+
+              <rect x="454" y="46" width="232" height="60" rx="3" fill="none" stroke="#A82F27" stroke-width="1.5"/>
+              <text x="570" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#A82F27">authorization_endpoint</text>
+              <text x="570" y="88" text-anchor="middle" font-family="Archivo, sans-serif" font-size="12" fill="#A82F27">la page de mot de passe</text>
+
+              <rect x="454" y="122" width="232" height="60" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <text x="570" y="144" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="currentColor">token_endpoint</text>
+              <text x="570" y="164" text-anchor="middle" font-family="Archivo, sans-serif" font-size="12" fill="currentColor">l'échange du code</text>
+
+              <rect x="454" y="198" width="232" height="60" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <text x="570" y="220" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="currentColor">jwks_uri</text>
+              <text x="570" y="240" text-anchor="middle" font-family="Archivo, sans-serif" font-size="12" fill="currentColor">les clés de signature</text>
+            </svg>
+          </div>
+          <figcaption>Le type <code>OPENIDCONNECT</code> choisi dans <code>OpenApiConfig</code> est
+            ce qui rend cette dérivation possible : Swagger UI reçoit une adresse de découverte,
+            pas trois adresses en dur.</figcaption>
+        </figure>
+
+        <h3>Le trajet du clic, étape par étape</h3>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>#</th><th>Ce qui se passe</th><th>Où c'est décidé</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>La page Swagger s'ouvre sans qu'on te demande de token</td><td><code>SecurityConfig</code> — <code>permitAll</code> sur <code>/swagger-ui/**</code></td></tr>
+              <tr><td>2</td><td>Swagger UI télécharge le contrat et y lit <code>openIdConnectUrl</code></td><td><code>OpenApiConfig</code> → <code>api/openapi.json</code></td></tr>
+              <tr><td>3</td><td>Il appelle le document de découverte et apprend les trois adresses</td><td>réponse de Keycloak — rien de ton dépôt</td></tr>
+              <tr><td>4</td><td>Au clic, il tire un <code>code_verifier</code> au hasard et n'envoie que son empreinte</td><td><code>application.yml</code> — <code>use-pkce-with-authorization-code-grant</code></td></tr>
+              <tr><td>5</td><td>Le navigateur change d'adresse vers <code>:8081</code></td><td><code>application.yml</code> — <code>client-id: swagger-ui</code></td></tr>
+              <tr><td>6</td><td>Keycloak vérifie que la <code>redirect_uri</code> demandée est déclarée</td><td><code>keycloak/demo-bank-realm.json</code></td></tr>
+              <tr><td>7</td><td><strong>Keycloak sert sa propre page et reçoit ton mot de passe</strong></td><td>le realm importé au démarrage du conteneur</td></tr>
+              <tr><td>8</td><td>Retour sur <code>/swagger-ui/oauth2-redirect.html?code=…</code>, qui échange le code contre un token</td><td>fichier de springdoc, servi par ton <code>:8080</code></td></tr>
+              <tr><td>9</td><td>Le token part en <code>Authorization: Bearer</code> et ton API vérifie sa signature</td><td><code>SecurityConfig</code> — <code>oauth2ResourceServer</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>L'étape 7 est le cœur de l'affaire : <strong>ton application ne voit jamais ce mot de
+          passe.</strong> Il ne transite ni par le port 8080, ni par une ligne de ton code. C'est
+          la même propriété que <span class="refus">le password grant</span> détruit, et la raison
+          pour laquelle il a été retiré d'OAuth 2.1.</p>
+
+        <div class="note piege">
+          <span class="label">Un log qui ressemble à un problème</span>
+          <p>En TRACE, tu verras <code>GET /swagger-ui/oauth2-redirect.js</code> passer en
+            <code>anonymousUser</code>, avec <code>ROLE_ANONYMOUS</code>. Ce n'est pas un token
+            expiré : c'est un fichier JavaScript, le navigateur ne joint pas d'en-tête
+            <code>Authorization</code> pour un asset. Et <code>Secured GET …</code> ne veut pas
+            dire « refusé » — seulement que la chaîne de filtres a traité la requête. Une vraie
+            expiration se lit sur <code>/api/books</code>, en
+            <code>Jwt expired at …</code> suivi d'un <span class="refus">401</span>.</p>
+        </div>
+
+        <div class="note retenir">
+          <span class="label">Pourquoi la dockerisation sera simple</span>
+          <p>Une seule valeur à changer. <code>app.openapi.oidc-issuer-uri</code> se réfère à
+            l'<code>issuer-uri</code> du resource server, et les trois adresses en descendent par
+            découverte. Écrire l'URL du formulaire de login en dur quelque part créerait la
+            seconde source de vérité que ce mécanisme évite — et le bouton <em>Authorize</em>
+            pointerait un jour vers un Keycloak qui n'existe plus.</p>
+        </div>
       </section>
 
       <!-- ================= RECAP ================= -->
