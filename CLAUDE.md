@@ -6,9 +6,17 @@ Java 21 · Spring Boot 4 · Azure · IA générative (Azure OpenAI)
 RAG avec Azure AI Search · Docker · GitHub Actions
 OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 
-## Phase actuelle : Phase 1 — Spring Security + Keycloak local
+## Phase actuelle : Phase 2 — CI, Docker, Azure
+→ Phase 1 terminée (toutes les cases cochées). Phase 2 à 3 items sur 5 : CI et
+  dockerisation faites, restent le job *deploy* et Azure.
 
 ## Chantier en cours
+✅ **Dockerisation — terminée le 2026-08-27** (5 étapes). `git clone && docker compose up`
+suffit désormais à lancer le projet entier. Jusque-là **personne d'autre que ce poste ne
+pouvait le démarrer** : le realm, ses identifiants et `.env` sont gitignorés, et la
+procédure de « Reconstruire l'environnement de dev » exige des mots de passe absents du
+clone. Détail dans la section « Docker & compose » et dans `docs/plan-docker.md`.
+
 ✅ **Profils Spring dev/prod + lancement VS Code — terminé le 2026-08-25.** `application.yml`
 ne décrivait qu'un seul environnement, valeurs de dev en dur. Découpé en commun / `-dev` /
 `-prod`, profil `dev` actif par défaut. Détail dans la section « Profils Spring & lancement ».
@@ -23,6 +31,20 @@ client `authorization_code + PKCE` du projet. Détail des 4 étapes plus bas.
 ses décisions durables sont remontées ici, mais lui seul garde le rationnel des options
 écartées et les deux affirmations que le chantier a démenties en cours de route.
 En cas de divergence entre les fichiers, **CLAUDE.md fait foi**.
+Même statut pour `docs/plan-docker.md` (2026-08-27) : lui seul garde les options écartées
+(buildpacks, Jib) et les affirmations que le chantier a démenties en cours de route.
+
+📄 **`docs/token-keycloak.html` (2026-08-27)** — fiche de référence sur les tokens, Keycloak
+et PKCE : anatomie d'un JWT, validation par le resource server, 401 vs 403, séquence du flow.
+**Section 07 ajoutée le 2026-08-27** — d'où vient la page de login : les trois processus du
+poste, la dérivation des trois adresses OIDC depuis l'unique `issuer-uri`, et le trajet du
+clic *Authorize* rapporté fichier par fichier.
+Ce n'est **pas** un journal de chantier comme `docs/plan-testcontainers.md` mais une
+explication des mécanismes : elle ne se périme que si les mécanismes changent. Le HTML est
+autonome (ouvrable tel quel) et aussi publié sur
+https://claude.ai/code/artifact/e37f26fe-81bc-4aa9-a29c-c8131e4195f1
+→ ⚠️ mettre à jour **le fichier**, puis republier : republier depuis un autre chemin
+   créerait une seconde page au lieu de mettre celle-ci à jour
 
 ✅ **Point bloquant du 2026-08-24 clos le 2026-08-25** — le mot de passe de `andriy` est
 `password`. L'explication n'est ni un changement ni une erreur de note : **l'environnement
@@ -40,6 +62,7 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
 - Client OIDC : spring-api-client (confidentiel, client_secret requis)
 - Spring Boot en Resource Server JWT (port 8080)
 - PostgreSQL 17 via Docker → localhost:5433 (base demo_db)
+- `docker compose up` monte l'ensemble (app + Postgres + Keycloak) — voir « Docker & compose »
 - Spring Data JPA + HikariCP
 - MapStruct 1.6.3 pour le mapping entité ↔ DTO (processeur d'annotations)
 - Lombok (⚠️ ordre imposé dans annotationProcessorPaths :
@@ -207,13 +230,18 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
    → ✅ **la collection Postman a suivi le 2026-08-25** : elle utilise le client public
       `postman` en `authorization_code + PKCE`. Le password grant ne subsiste plus que
       dans `KeycloakRealmRolesIT`, délibérément
-3. Prévoir config Docker : remplacer localhost:8081 / localhost:5433 par des noms de service réseau
-   → ⚠️ ne pas oublier `app.openapi.oidc-issuer-uri` : il se réfère par défaut à
-      `spring.security.oauth2.resourceserver.jwt.issuer-uri`, donc une seule valeur à changer,
-      mais l'URL figée dans `api/openapi.json` devra être régénérée
-   → **le véhicule existe depuis le 2026-08-25** : ce sera un `application-docker.yml` à côté
-      des profils dev/prod, et non une modification d'`application.yml`. `application-prod.yml`
-      montre déjà la forme visée — aucune URL en dur, tout depuis l'environnement
+3. ✅ **Config Docker faite (2026-08-27)** — `application-docker.yml` + `docker-compose.yml`,
+   noms de service à la place de localhost. Le véhicule prévu le 2026-08-25 était le bon : un
+   profil de plus, aucune modification d'`application.yml` ni de `dev`
+   → ⚠️ **la crainte notée ici était infondée, et c'est vérifié** : `api/openapi.json` n'a
+      **pas** eu à être régénéré. `OpenApiContractIT` épingle lui-même
+      `app.openapi.oidc-issuer-uri` à `http://localhost:8081/…` par `@DynamicPropertySource`,
+      précisément pour que le spec ne dépende pas de l'environnement. Contre-épreuve faite le
+      2026-08-27 : le spec servi par l'application **conteneurisée** est identique au fichier
+      commité
+   → raison de fond : cette URL s'adresse au **navigateur**, qui joint Keycloak par l'hôte
+      quoi qu'il arrive. `localhost:8081` y reste juste même quand l'application, elle, passe
+      par le réseau interne
 4. ✅ Test d'intégration sur la contrainte d'unicité ISBN (`BookIsbnUniquenessIT`)
 5. ✅ Test d'intégration RBAC avec un JWT réellement signé (`BookRbacIT`)
    → ✅ complété par `KeycloakRealmRolesIT` (étape 3) : le realm émet bien le rôle dans
@@ -382,14 +410,15 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
   impossible d'atteindre le bouton *Authorize* qui sert justement à obtenir un token.
   Poule et œuf → **le spec est donc public, à restreindre avant toute exposition**
 
-## Profils Spring & lancement (2026-08-25)
-- Trois fichiers dans `src/main/resources/` :
+## Profils Spring & lancement (2026-08-25, `docker` ajouté le 2026-08-27)
+- Quatre fichiers dans `src/main/resources/` :
 
   | Fichier | Contenu |
   |---------|---------|
-  | `application.yml`      | le commun : port, nom, springdoc, `app.openapi`, `logging.root` |
-  | `application-dev.yml`  | localhost:8081 / localhost:5433, `ddl-auto: update`, `show-sql`, TRACE security |
-  | `application-prod.yml` | tout depuis l'environnement, `ddl-auto: validate`, springdoc coupé |
+  | `application.yml`       | le commun : port, nom, springdoc, `app.openapi`, `logging.root` |
+  | `application-dev.yml`   | localhost:8081 / localhost:5433, `ddl-auto: update`, `show-sql`, TRACE security |
+  | `application-docker.yml`| noms de service `keycloak` / `postgres`, `issuer-uri` **et** `jwk-set-uri` dissociés |
+  | `application-prod.yml`  | tout depuis l'environnement, `ddl-auto: validate`, springdoc coupé |
 
 - ⚠️ **`spring.profiles.active: dev` est le défaut**, posé dans `application.yml` : la prod
   doit être demandée explicitement (`--spring.profiles.active=prod` ou `SPRING_PROFILES_ACTIVE`),
@@ -420,10 +449,89 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
   toujours les conteneurs locaux sur 5433 et 8081. La dockerisation ajoutera un profil, elle
   ne modifiera pas `dev`
 
+## Docker & compose (2026-08-27)
+- `docker compose up -d --build` monte **PostgreSQL + Keycloak + l'application**. Depuis un
+  clone neuf, sans rien créer : validé le 2026-08-27 dans un répertoire temporaire
+- ⚠️ **EXCLUSIF avec les conteneurs de dev du poste** : Keycloak doit occuper 8081 ici aussi,
+  puisque c'est l'URL que les tokens porteront. `docker stop keycloak` avant. PostgreSQL ne
+  publie **aucun** port dans le compose, donc aucun conflit avec `postgres-local` sur 5433
+
+### Le piège de l'`iss`, et sa solution
+⚠️ **C'est le seul point réellement difficile de la dockerisation.** L'issuer a deux
+consommateurs qui ne sont pas au même endroit du réseau :
+
+| Qui | Joint Keycloak par |
+|-----|--------------------|
+| Le navigateur (Swagger UI, Postman) | `http://localhost:8081/…` — port publié sur l'hôte |
+| Spring, depuis son conteneur | `http://keycloak:8080/…` — nom de service |
+
+Keycloak dérivant le claim `iss` de l'URL appelée, un token pris par le navigateur porte
+`localhost:8081` alors que Spring attendrait `keycloak:8080` → **401 sur tout**, avec une
+configuration qui paraît correcte fichier par fichier.
+
+Solution, **par la configuration seule, sans une ligne de Java** :
+```yaml
+issuer-uri:  http://localhost:8081/realms/demo-bank                              # ce qu'on EXIGE
+jwk-set-uri: http://keycloak:8080/realms/demo-bank/protocol/openid-connect/certs # d'où on LIT
+```
+→ quand `jwk-set-uri` est présent, Boot ne fait **aucune découverte OIDC** et applique quand
+   même le validateur d'issuer bâti depuis `issuer-uri`. Les deux rôles que l'`issuer-uri`
+   cumule en profil `dev` se séparent
+→ côté Keycloak, `KC_HOSTNAME: http://localhost:8081` **fige** le claim `iss`
+→ ⚠️ **effet de bord** : le décodeur se construit sans appel réseau, donc l'application ne
+   meurt **plus** au démarrage si Keycloak est absent (contrairement aux profils `dev` et
+   `prod`) — elle échoue au premier token. Le `condition: service_healthy` reste dans le
+   compose : mieux vaut un démarrage ordonné qu'un 401 inexpliqué
+
+### Le realm du compose
+- `docker/keycloak/demo-bank-realm.json` — **versionné et sans aucun secret**
+- ⚠️ **Deux clients seulement** (`swagger-ui`, `postman`), là où le realm de dev en a trois :
+  `spring-api-client` est **délibérément absent**. Un resource server ne s'authentifie jamais
+  comme client, et le password grant — son unique consommateur — a quitté le projet le
+  2026-08-25. Le realm est donc sans secret **par construction**
+  → ⚠️ divergence assumée : `docs/token-keycloak.html` décrit le realm à trois clients. C'est
+     vrai de `keycloak/demo-bank-realm.json` (dev), faux de celui du compose
+- ⚠️ **Aucun volume sur Keycloak** : le realm est réimporté à chaque démarrage. C'est ce qui
+  désamorce le piège `IGNORE_EXISTING` — avec un volume, modifier le realm versionné n'aurait
+  aucun effet, sans le moindre message
+
+### L'image
+- `Dockerfile` multi-stage JDK → JRE. **164 Mo** (`docker image inspect`)
+- ⚠️ **`docker image ls` affiche 575 Mo et ment** : BuildKit produit des manifestes
+  d'attestation et `ls` additionne tout. Se fier à `inspect`
+- Jar éclaté en 4 couches : **63,2 Mo de dépendances contre 221 Ko d'application**. Un commit
+  n'invalide que la dernière
+- ⚠️ **`-Djarmode=tools` et non `-Djarmode=layertools`** : ce dernier a disparu après Boot 3.2
+  et reste partout dans la documentation en circulation
+- ⚠️ L'ENTRYPOINT n'est **pas** `java -jar` : l'extraction produit un jar **éclaté**. C'est
+  `org.springframework.boot.loader.launch.JarLauncher` — le segment `.launch` date de Boot 3.2
+- ⚠️ `.dockerignore` en **liste blanche** (`*` puis réintroduction). Une liste noire ne
+  protège que ce qu'on a pensé à nommer ; ici le contexte de build côtoie `.env`,
+  `dev-credentials.txt` et le realm de dev. Une couche d'image reste lisible même si une
+  instruction ultérieure supprime le fichier
+- ⚠️ **`mvnw` était enregistré en mode 100644**, sans bit exécutable — corrigé le 2026-08-27.
+  `./mvnw` échouait en `exit 126` sur tout clone Linux, et rien ne l'avait détecté : la CI
+  appelle `mvn` et non `./mvnw`
+- Healthchecks : `eclipse-temurin:21-jre` **a** curl (base Ubuntu) → `/public/ping`. L'image
+  Keycloak n'a ni curl ni wget ni nc, mais elle a bash → redirection `/dev/tcp` sur
+  `/health/ready` (port 9000, `KC_HEALTH_ENABLED`)
+- Mot de passe d'admin : **arbitré par le binding réseau, pas par sa valeur**. Les ports sont
+  publiés sur `127.0.0.1` et non `0.0.0.0`, donc `admin` par défaut (surchargeable par
+  `KC_ADMIN_PASSWORD`) est acceptable pour la même raison qu'`andriy/password`. Le durcissement
+  du 2026-08-25 visait le conteneur de dev longue durée, lui exposé sur toutes les interfaces
+- ⚠️ **Le bind-mount du realm est refusé depuis `/tmp`** (`mounts denied: … not shared from
+  the host`) : c'est le partage de fichiers du démon, pas un défaut du compose. Cloner sous
+  `$HOME`
+
 ## Reconstruire l'environnement de dev (2026-08-25)
 ⚠️ **Un clone neuf n'a que le code.** Tout ce qui porte un secret est gitignoré et ne suit
 donc pas le dépôt : le realm Keycloak, ses identifiants, `.env`, l'environnement Postman.
-C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-24. Ordre :
+C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-24.
+
+→ ✅ **depuis le 2026-08-27, cette procédure n'est plus la seule voie d'entrée** :
+   `docker compose up` monte tout sans rien réclamer (section « Docker & compose »). Elle
+   reste nécessaire pour le **mode de travail VS Code**, qui suppose les conteneurs du poste
+   — pas pour voir le projet fonctionner. Ordre :
 
 1. **PostgreSQL**
    ```bash
@@ -506,9 +614,15 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
   → ⚠️ **coupé, et non protégé** : le `permitAll` de `SecurityConfig` reste indispensable
      (sans lui la page part en 401, donc le bouton *Authorize* qui sert à obtenir le token
      est inatteignable — poule et œuf). La seule fermeture propre est la suppression
-- localhost:8081 dans issuer-uri = ne fonctionnera pas si Spring Boot containerisé
-  → utiliser host.docker.internal ou nom de service Docker
-  → même remarque pour localhost:5433 (datasource PostgreSQL)
+- ✅ **localhost:8081 dans issuer-uri — résolu le 2026-08-27**, mais pas comme annoncé ici.
+  Ni `host.docker.internal`, ni un simple remplacement par le nom de service : le claim `iss`
+  d'un token doit rester l'URL vue par le **navigateur**, alors que Spring lit les clés depuis
+  le réseau interne. Ces deux URL ne peuvent pas être la même valeur
+  → la solution est de **dissocier les deux rôles** que l'`issuer-uri` cumule : `issuer-uri`
+     pour l'émetteur exigé, `jwk-set-uri` pour l'adresse où lire les clés. Voir « Docker &
+     compose »
+  → `localhost:5433` (datasource) était en revanche bien un simple remplacement :
+     `postgres:5432`, le port du conteneur et non celui publié sur l'hôte
 - JAVA_HOME système (User + Machine) = jdk-21.0.11 → correct, rien à faire
   → mais un processus lancé avant ce réglage peut hériter d'un ancien jdk-17 :
      `mvn compile` passe et `mvn spring-boot:run` échoue en
@@ -521,7 +635,7 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
 
 ## Plan de développement
 
-### Phase 1 — Spring Security + Keycloak (EN COURS)
+### Phase 1 — Spring Security + Keycloak (TERMINÉE)
 - [x] Keycloak Docker local fonctionnel
 - [x] Spring Boot Resource Server JWT
 - [x] PostgreSQL Docker + Spring Data JPA connectés
@@ -557,8 +671,9 @@ inverse retarderait le filet de sécurité sans aucune raison technique.
   - compter 4-6 min à froid, le pull de `keycloak:26.6.4` et `postgres:17` domine
   - → vérifie enfin l'hypothèse de la décision 3 de `docs/plan-testcontainers.md` : que la
     suite passe ailleurs que sur le poste de dev. À ce jour rien ne le prouve
-- [ ] Dockeriser Spring Boot
-- [ ] Régler config réseau Keycloak (localhost → service name)
+- [x] **Dockeriser Spring Boot** (2026-08-27) — `Dockerfile` multi-stage, image 164 Mo
+- [x] **Régler config réseau Keycloak** (2026-08-27) — `docker-compose.yml` +
+      `application-docker.yml`, validés depuis un clone neuf
 - [ ] Étendre le workflow au deploy
 - [ ] Déployer sur Azure (App Service ou Container Apps)
 

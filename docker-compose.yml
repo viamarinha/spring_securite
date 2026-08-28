@@ -1,0 +1,91 @@
+# Environnement de développement complet : `docker compose up` doit suffire depuis un clone
+# neuf, sans fichier à créer ni secret à obtenir. C'est l'objet du chantier.
+#
+# ⚠️ EXCLUSIF avec les conteneurs de dev du poste (`keycloak` sur 8081, `postgres-local` sur
+# 5433) : Keycloak doit être publié sur 8081 ici aussi, puisque c'est l'URL que les tokens
+# porteront. Arrêter les autres avant : docker stop keycloak postgres-local
+
+services:
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: demo_db
+      POSTGRES_USER: ${DB_USERNAME:-demo}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-demo}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # ⚠️ Aucun port publié, volontairement : seule l'application parle à cette base, par le
+    # réseau interne. Rien à exposer sur l'hôte, et donc aucun conflit possible avec le
+    # conteneur postgres-local du poste sur 5433.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-demo} -d demo_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin}
+      # ⚠️ Fige le claim `iss` des tokens. Sans cette variable, Keycloak dérive l'issuer de
+      # l'URL de chaque requête : un token pris par le navigateur porterait
+      # `localhost:8081` et un appel interne `keycloak:8080`, deux valeurs que le resource
+      # server ne peut pas exiger simultanément.
+      KC_HOSTNAME: http://localhost:8081
+      # Active /health/ready sur le port de management 9000, pour le healthcheck ci-dessous.
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      # Le realm est versionné et sans secret (aucun client confidentiel) : c'est lui qui
+      # rend le `clone && up` possible. Monté en lecture seule.
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      # ⚠️ Lié à 127.0.0.1 et non à 0.0.0.0 : la console d'admin n'est joignable que depuis
+      # cette machine. C'est ce qui rend le mot de passe `admin` par défaut acceptable ici,
+      # là où le conteneur de dev longue durée a été durci le 2026-08-25 — il est, lui,
+      # exposé sur toutes les interfaces.
+      - "127.0.0.1:8081:8080"
+    # ⚠️ Aucun volume de données : le realm est réimporté à chaque démarrage. C'est
+    # délibéré — l'import Keycloak est en stratégie IGNORE_EXISTING, donc un volume
+    # persistant ferait qu'une modification du realm versionné n'aurait aucun effet, sans
+    # le moindre message. Ne rien persister supprime le piège.
+    healthcheck:
+      # L'image Keycloak n'embarque ni curl, ni wget, ni nc — mais elle a bash, dont la
+      # redirection /dev/tcp suffit à parler HTTP.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000; echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3; cat <&3 | grep -q '\"status\": \"UP\"'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  app:
+    build: .
+    image: springsecurity:dev
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_USERNAME: ${DB_USERNAME:-demo}
+      DB_PASSWORD: ${DB_PASSWORD:-demo}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      # ⚠️ `service_healthy` et non le `depends_on` court : ce dernier n'attend que la
+      # CRÉATION du conteneur, pas sa disponibilité. L'application démarrerait dans la
+      # seconde et mourrait — HikariCP est en fail-fast et `ddl-auto: update` exige de
+      # joindre la base dès le démarrage pour générer le schéma.
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      # /public/ping est en permitAll : pas besoin de token pour vérifier que l'application
+      # répond. Contrairement à l'image Keycloak, celle-ci (Ubuntu) embarque curl.
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/public/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+
+volumes:
+  postgres-data:

@@ -1,0 +1,49 @@
+# Profil docker : l'application tourne elle-même en conteneur, aux côtés de PostgreSQL et
+# Keycloak, sur le réseau créé par docker-compose.yml.
+#
+# ⚠️ Ne remplace pas `dev`, qui reste le mode de travail normal (application lancée depuis
+# VS Code contre des conteneurs locaux). Les deux ne diffèrent que par des adresses.
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # ⚠️ LE point dur de la dockerisation : ces deux URL désignent le même Keycloak
+          # mais ne sont pas interchangeables, parce que ses deux interlocuteurs ne sont pas
+          # au même endroit du réseau.
+          #
+          # · issuer-uri  = ce que le NAVIGATEUR voit. C'est l'URL par laquelle l'utilisateur
+          #   joint Keycloak, donc celle que Keycloak inscrit dans le claim `iss` du token
+          #   (KC_HOSTNAME la fige côté compose). C'est donc la valeur que le resource server
+          #   doit EXIGER — un token dont l'`iss` diffère est rejeté en 401.
+          # · jwk-set-uri = ce que SPRING utilise pour aller chercher les clés publiques,
+          #   depuis l'intérieur du réseau compose, où `localhost` désignerait son propre
+          #   conteneur.
+          #
+          # Renseigner les deux est ce qui dissocie « l'adresse où je récupère les clés » de
+          # « l'émetteur que j'exige ». Spring Boot le prévoit : quand jwk-set-uri est
+          # présent, il ne fait aucune découverte OIDC, et applique quand même le validateur
+          # d'issuer construit depuis issuer-uri.
+          issuer-uri: http://localhost:8081/realms/demo-bank
+          jwk-set-uri: http://keycloak:8080/realms/demo-bank/protocol/openid-connect/certs
+
+  datasource:
+    # `postgres` est le nom du service dans docker-compose.yml, résolu par le DNS interne du
+    # réseau compose. Le port est celui du CONTENEUR (5432), pas un port publié sur l'hôte :
+    # le 5433 du profil dev n'a aucun sens ici.
+    url: jdbc:postgresql://postgres:5432/demo_db
+    username: ${DB_USERNAME:demo}
+    password: ${DB_PASSWORD:demo}
+
+  jpa:
+    hibernate:
+      # `update` comme en dev : l'environnement compose est un environnement de
+      # développement, la base démarre vide et le schéma doit être créé.
+      ddl-auto: update
+    show-sql: false
+
+logging:
+  level:
+    com.viamarinha.security: DEBUG
+    # DEBUG et non TRACE : TRACE journalise le détail des tokens.
+    org.springframework.security: DEBUG
