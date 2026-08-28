@@ -36,6 +36,9 @@ Même statut pour `docs/plan-docker.md` (2026-08-27) : lui seul garde les option
 
 📄 **`docs/token-keycloak.html` (2026-08-27)** — fiche de référence sur les tokens, Keycloak
 et PKCE : anatomie d'un JWT, validation par le resource server, 401 vs 403, séquence du flow.
+**Section 07 ajoutée le 2026-08-27** — d'où vient la page de login : les trois processus du
+poste, la dérivation des trois adresses OIDC depuis l'unique `issuer-uri`, et le trajet du
+clic *Authorize* rapporté fichier par fichier.
 Ce n'est **pas** un journal de chantier comme `docs/plan-testcontainers.md` mais une
 explication des mécanismes : elle ne se périme que si les mécanismes changent. Le HTML est
 autonome (ouvrable tel quel) et aussi publié sur
