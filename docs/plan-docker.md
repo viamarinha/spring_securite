@@ -1,6 +1,6 @@
 # Chantier : dockerisation (image applicative + environnement compose)
 
-> 🚧 **Chantier ouvert le 2026-08-27.** Couvre le point 3 du « Travail restant » de
+> ✅ **Chantier terminé le 2026-08-27** (5 étapes sur 5). Couvre le point 3 du « Travail restant » de
 > `CLAUDE.md` (« Prévoir config Docker ») et les deux premières cases non cochées de la
 > Phase 2.
 >
@@ -279,6 +279,60 @@ et son `openIdConnectUrl` vaut bien `http://localhost:8081/...` — l'adresse du
 `CLAUDE.md` se trompait donc en annonçant une régénération nécessaire, et la raison de fond
 est confirmée : cette URL s'adresse au navigateur, qui joint Keycloak par l'hôte quoi qu'il
 arrive.
+
+### Étape 5 — réalisée le 2026-08-27
+
+La seule étape qui teste la thèse d'ouverture du chantier, et donc la seule dont l'échec
+aurait invalidé tout le reste.
+
+Protocole : `git clone` de la branche dans un répertoire hors du projet, puis **rien d'autre
+que `docker compose up -d --build`**. Aucun fichier créé, aucune variable posée, aucun secret
+obtenu.
+
+**Ce que le clone ne contient pas**, vérifié avant de démarrer — c'est la prémisse du
+chantier, elle méritait d'être constatée plutôt que supposée :
+
+| Fichier | Dans le clone |
+|---------|---------------|
+| `.env` | absent |
+| `keycloak/demo-bank-realm.json` | absent |
+| `keycloak/dev-credentials.txt` | absent |
+| `postman/Local Dev.postman_environment.json` | absent |
+
+**Résultat** :
+
+| Requête | Attendu | Obtenu |
+|---------|---------|--------|
+| `GET /public/ping` sans token | 200 | ✅ |
+| `GET /api/profile` sans token | 401 | ✅ |
+| `GET /api/profile` (andriy) | 200 | ✅ |
+| `GET /api/books` (marie, USER) | 200 | ✅ |
+| `DELETE /api/books/1` (marie) | 403 | ✅ |
+| `DELETE /api/books/1` (andriy) | 404 | ✅ |
+| `GET /swagger-ui/index.html` | 200 | ✅ |
+
+`iss` du token : `http://localhost:8081/realms/demo-bank`, rôles `[ADMIN, USER]`.
+
+→ **la procédure manuelle en 5 étapes de « Reconstruire l'environnement de dev » n'est plus
+   la seule voie d'entrée dans le projet.** Elle reste nécessaire pour le mode de travail
+   VS Code, qui suppose les conteneurs du poste ; elle n'est plus un prérequis pour *voir le
+   projet fonctionner*
+
+Incidents rencontrés, tous deux extérieurs au compose :
+
+- ⚠️ **Le bind-mount du realm est refusé depuis `/tmp`** : `mounts denied: the path … is not
+  shared from the host`. C'est le partage de fichiers du démon Docker, pas un défaut du
+  compose — le même `up` depuis un répertoire sous `$HOME` fonctionne. À savoir si le projet
+  est un jour cloné dans un chemin exotique
+- ⚠️ **Le clone impose un commit** : un dépôt ne clone que ce qui est commité. Le chantier a
+  donc été commité sur `feat/docker` (deux commits, non poussés) avant de pouvoir être
+  validé. Ordre inhabituel — ici la vérification vient après le commit et non avant
+
+⚠️ Le test a de nouveau réclamé d'activer le direct access grant à chaud pour obtenir un
+token sans navigateur, puis de le remettre à `false`. Ce qui n'est donc **pas** couvert par
+cette étape : le flow PKCE réel dans un navigateur depuis le compose. Il l'a été le
+2026-08-25 contre l'environnement de dev, et rien dans la dockerisation ne touche au client
+`swagger-ui` ni à sa redirect URI — mais ce n'est pas la même chose que de l'avoir vu.
 
 ## Décisions et rationnel
 
