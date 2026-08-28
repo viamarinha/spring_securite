@@ -1,0 +1,17 @@
+# Liste blanche, et non liste noire : tout est exclu du contexte de build, puis on
+# réintroduit explicitement ce dont le Dockerfile a besoin.
+#
+# ⚠️ Ce choix est une mesure de sécurité, pas une optimisation. Ce dépôt contient trois
+# fichiers gitignorés pour la seule raison qu'ils portent des secrets — .env,
+# keycloak/dev-credentials.txt et keycloak/demo-bank-realm.json (client_secret en clair).
+# Une couche d'image se pousse sur un registre et reste lisible même si une instruction
+# ultérieure supprime le fichier : l'erreur serait irréversible.
+# Une liste noire protège ce qu'on a pensé à nommer ; une liste blanche protège aussi ce
+# qui sera ajouté au dépôt demain.
+
+*
+
+!pom.xml
+!mvnw
+!.mvn
+!src
