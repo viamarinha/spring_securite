@@ -46,6 +46,18 @@ https://claude.ai/code/artifact/e37f26fe-81bc-4aa9-a29c-c8131e4195f1
 → ⚠️ mettre à jour **le fichier**, puis republier : republier depuis un autre chemin
    créerait une seconde page au lieu de mettre celle-ci à jour
 
+📄 **`docs/docker.html` (2026-08-28)** — seconde fiche de la série, sur les mécanismes de la
+dockerisation : image et couches (cache, cascade d'invalidation, jar éclaté), contexte de
+build et `.dockerignore` en liste blanche, réseau compose (`localhost` = le conteneur, DNS de
+service, ports publiés), **le piège de l'`iss`** et la dissociation `issuer-uri` /
+`jwk-set-uri`, healthchecks et `service_healthy`, realm sans secret par construction.
+Même statut que la fiche tokens : explication des mécanismes, pas journal de chantier — le
+journal reste `docs/plan-docker.md`, l'état reste ici. Autonome et publiée sur
+https://claude.ai/code/artifact/70ddef98-4196-4298-b7c1-f1e7119f6138
+→ ⚠️ même règle : mettre à jour **le fichier** `docs/docker.html`, puis republier
+→ elle réutilise le système visuel de `docs/token-keycloak.html` (tokens CSS, classes
+   `.note piege/preuve/retenir`, `.tree`) : les deux fiches forment une collection
+
 ✅ **Point bloquant du 2026-08-24 clos le 2026-08-25** — le mot de passe de `andriy` est
 `password`. L'explication n'est ni un changement ni une erreur de note : **l'environnement
 où ce mot de passe vivait n'existe plus**. Le projet a changé de machine (Linux Mint), et

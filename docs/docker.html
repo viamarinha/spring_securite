@@ -1,0 +1,1343 @@
+<title>Un clone et rien d'autre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+
+<style>
+  :root {
+    --paper:      #EEF0F4;
+    --surface:    #FFFFFF;
+    --surface-2:  #E5E8EE;
+    --ink:        #131820;
+    --ink-2:      #515C6B;
+    --ink-3:      #7C8797;
+    --rule:       #D2D8E1;
+    --rule-soft:  #E1E5EC;
+    --encre:      #27409A;
+    --encre-soft: #E3E7F6;
+    --cachet:     #A82F27;
+    --cachet-soft:#F6E4E2;
+    --vert:       #1F6B4A;
+    --vert-soft:  #DFEDE6;
+    --ambre:      #8C5D0B;
+    --ambre-soft: #F5EAD6;
+
+    --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --f-body:    "Source Serif 4", Georgia, "Times New Roman", serif;
+    --f-mono:    "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+    --measure: 68ch;
+    --wide: 61rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:      #0E1216;
+      --surface:    #161B21;
+      --surface-2:  #1D242C;
+      --ink:        #E6EAF0;
+      --ink-2:      #A0AAB8;
+      --ink-3:      #78838F;
+      --rule:       #29313A;
+      --rule-soft:  #1F262E;
+      --encre:      #93A7F2;
+      --encre-soft: #1A2340;
+      --cachet:     #EA7C72;
+      --cachet-soft:#301A18;
+      --vert:       #63C193;
+      --vert-soft:  #14291F;
+      --ambre:      #D9A441;
+      --ambre-soft: #2B2214;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:      #0E1216;
+    --surface:    #161B21;
+    --surface-2:  #1D242C;
+    --ink:        #E6EAF0;
+    --ink-2:      #A0AAB8;
+    --ink-3:      #78838F;
+    --rule:       #29313A;
+    --rule-soft:  #1F262E;
+    --encre:      #93A7F2;
+    --encre-soft: #1A2340;
+    --cachet:     #EA7C72;
+    --cachet-soft:#301A18;
+    --vert:       #63C193;
+    --vert-soft:  #14291F;
+    --ambre:      #D9A441;
+    --ambre-soft: #2B2214;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 17px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--encre); color: var(--surface); }
+
+  a { color: var(--encre); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:focus-visible, .toc a:focus-visible {
+    outline: 2px solid var(--encre);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* ---------- ossature ---------- */
+
+  .page {
+    max-width: var(--wide);
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .layout { display: block; }
+
+  @media (min-width: 1120px) {
+    .page { max-width: 78rem; }
+    .layout {
+      display: grid;
+      grid-template-columns: 13rem minmax(0, 1fr);
+      gap: 4rem;
+      align-items: start;
+    }
+    .layout > .col { margin-inline: 0; }
+  }
+
+  .col { min-width: 0; max-width: var(--measure); margin-inline: auto; }
+  .col > * { margin-inline: 0; }
+
+  /* ---------- en-tête ---------- */
+
+  header.masthead {
+    border-bottom: 1px solid var(--rule);
+    padding: 3.5rem 0 2.25rem;
+    margin-bottom: 3rem;
+  }
+
+  .eyebrow {
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 1.1rem;
+  }
+
+  h1 {
+    font-family: var(--f-display);
+    font-weight: 800;
+    font-size: clamp(2.4rem, 6vw, 3.9rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    margin: 0 0 1.1rem;
+  }
+
+  .dek {
+    font-size: 1.16rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 46ch;
+    margin: 0 0 1.8rem;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  .meta b { color: var(--ink-2); font-weight: 500; }
+
+  /* ---------- sommaire ---------- */
+
+  .toc { display: none; }
+
+  @media (min-width: 1120px) {
+    .toc {
+      display: block;
+      position: sticky;
+      top: 2.5rem;
+      font-family: var(--f-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+    .toc p {
+      margin: 0 0 0.9rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      font-size: 0.688rem;
+    }
+    .toc ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      border-left: 1px solid var(--rule);
+    }
+    .toc a {
+      display: block;
+      padding: 0.15rem 0 0.15rem 0.85rem;
+      margin-left: -1px;
+      border-left: 2px solid transparent;
+      color: var(--ink-2);
+      text-decoration: none;
+    }
+    .toc a:hover { color: var(--ink); }
+    .toc a[aria-current="true"] {
+      color: var(--encre);
+      border-left-color: var(--encre);
+      font-weight: 500;
+    }
+    .toc .num { color: var(--ink-3); margin-right: 0.4rem; }
+  }
+
+  /* ---------- sections ---------- */
+
+  section { margin-bottom: 4.5rem; scroll-margin-top: 2rem; }
+
+  h2 {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 1.72rem;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    margin: 0 0 1.4rem;
+    padding-top: 1.2rem;
+    border-top: 2px solid var(--ink);
+  }
+  h2 .num {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--encre);
+    margin-bottom: 0.5rem;
+  }
+
+  h3 {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 1.06rem;
+    letter-spacing: -0.005em;
+    margin: 2.6rem 0 0.9rem;
+    text-wrap: balance;
+  }
+
+  p { margin: 0 0 1.15rem; }
+  p:last-child { margin-bottom: 0; }
+
+  strong { font-weight: 600; }
+  em { font-style: italic; color: var(--ink-2); }
+
+  code {
+    font-family: var(--f-mono);
+    font-size: 0.855em;
+    background: var(--surface-2);
+    padding: 0.1em 0.34em;
+    border-radius: 3px;
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  ul.plain {
+    list-style: none;
+    margin: 0 0 1.3rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  ul.plain > li {
+    padding-left: 1.5rem;
+    position: relative;
+  }
+  ul.plain > li::before {
+    content: "";
+    position: absolute;
+    left: 0.15rem;
+    top: 0.68em;
+    width: 0.5rem;
+    height: 1px;
+    background: var(--encre);
+  }
+
+  /* ---------- blocs sortants ---------- */
+
+  .bleed { max-width: none; }
+  @media (min-width: 1120px) {
+    .bleed { width: min(58rem, calc(100vw - 20rem)); }
+  }
+
+  figure {
+    margin: 2.2rem 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    color: var(--ink-2);
+  }
+  .figframe {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.6rem 1.4rem 1.2rem;
+    overflow-x: auto;
+  }
+  .figframe > svg { min-width: 30rem; }
+  figcaption {
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--ink-3);
+    margin-top: 0.9rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--rule);
+  }
+
+  /* ---------- notes ---------- */
+
+  .note {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--ink-3);
+    border-radius: 3px;
+    padding: 1.1rem 1.25rem;
+    margin: 1.8rem 0;
+    font-size: 0.95rem;
+  }
+  .note .label {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.656rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    color: var(--ink-3);
+  }
+  .note p:last-child { margin-bottom: 0; }
+  .note.piege       { border-left-color: var(--ambre); background: var(--ambre-soft); }
+  .note.piege .label{ color: var(--ambre); }
+  .note.preuve      { border-left-color: var(--vert); background: var(--vert-soft); }
+  .note.preuve .label{ color: var(--vert); }
+  .note.retenir     { border-left-color: var(--encre); background: var(--encre-soft); }
+  .note.retenir .label{ color: var(--encre); }
+
+  /* ---------- tableaux ---------- */
+
+  .tablewrap { overflow-x: auto; margin: 1.8rem 0; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 26rem;
+    font-size: 0.9rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.62rem 0.9rem 0.62rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  td code { background: none; padding: 0; color: var(--encre); }
+  tr:last-child td { border-bottom: none; }
+  .num-cell { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+
+  .code-401 { color: var(--ambre); }
+  .code-403 { color: var(--cachet); }
+  .code-200, .code-404 { color: var(--vert); }
+  .code-404 { color: var(--ink-2); }
+
+  pre {
+    font-family: var(--f-mono);
+    font-size: 0.8rem;
+    line-height: 1.65;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.1rem 1.2rem;
+    overflow-x: auto;
+    margin: 1.6rem 0;
+    color: var(--ink);
+  }
+  pre .c { color: var(--ink-3); }
+  pre .k { color: var(--encre); }
+
+  /* ---------- arbre du realm ---------- */
+
+  .tree {
+    font-family: var(--f-mono);
+    font-size: 0.83rem;
+    line-height: 1.85;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.3rem 1.4rem;
+    margin: 1.8rem 0;
+    overflow-x: auto;
+  }
+  .tree .lvl { color: var(--ink-3); }
+  .tree .realm { color: var(--encre); font-weight: 600; }
+  .tree .master { color: var(--ink-3); }
+  .tree .desc { color: var(--ink-2); }
+
+  /* ---------- récapitulatif ---------- */
+
+  .recap {
+    display: grid;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 1.8rem 0 0;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 720px) {
+    .recap { grid-template-columns: 1fr 1fr; }
+  }
+  .recap div {
+    background: var(--surface);
+    padding: 1.1rem 1.25rem;
+  }
+  .recap b {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--encre);
+    margin-bottom: 0.4rem;
+  }
+  .recap span { font-size: 0.93rem; line-height: 1.5; color: var(--ink-2); }
+
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    line-height: 1.7;
+  }
+
+
+  /* Les schemas heritent des tokens : un attribut de presentation cede toujours
+     devant une regle CSS, donc les hex litteraux du SVG sont remappes ici. */
+  figure svg [stroke="#27409A"] { stroke: var(--encre); }
+  figure svg [fill="#27409A"]   { fill:   var(--encre); }
+  figure svg [stroke="#A82F27"] { stroke: var(--cachet); }
+  figure svg [fill="#A82F27"]   { fill:   var(--cachet); }
+  figure svg [stroke="#1F6B4A"] { stroke: var(--vert); }
+  figure svg [fill="#1F6B4A"]   { fill:   var(--vert); }
+
+  .refus { color: var(--cachet); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+  html { scroll-behavior: smooth; }
+
+  /* ---------- trois définitions ---------- */
+
+  .trio {
+    display: grid;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 1.8rem 0;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 680px) { .trio { grid-template-columns: repeat(3, 1fr); } }
+  .trio > div { background: var(--surface); padding: 1.05rem 1.15rem; }
+  .trio b {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--encre);
+    margin-bottom: 0.45rem;
+  }
+  .trio span { display: block; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
+  .trio em { color: var(--ink); font-style: normal; font-weight: 600; }
+
+  /* ---------- barres des couches du jar ---------- */
+
+  .bars {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.3rem 1.4rem;
+    margin: 1.8rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+  }
+  .bars .row { display: grid; gap: 0.35rem; }
+  .bars .lab {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--f-mono);
+    font-size: 0.73rem;
+    color: var(--ink-2);
+  }
+  .bars .lab b { font-weight: 500; color: var(--ink); }
+  .bars .lab span { color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bars .track { height: 0.62rem; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+  .bars .fill { display: block; height: 100%; background: var(--encre); border-radius: 2px; }
+  .bars .row.hot .fill { background: var(--cachet); }
+  .bars .row.hot .lab b { color: var(--cachet); }
+  .bars .foot {
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: var(--ink-3);
+    border-top: 1px solid var(--rule-soft);
+    padding-top: 0.9rem;
+    margin: 0;
+  }
+
+  /* ---------- deux raisonnements côte à côte ---------- */
+
+  .two {
+    display: grid;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 1.8rem 0;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 680px) { .two { grid-template-columns: 1fr 1fr; } }
+  .two > div { background: var(--surface); padding: 1.15rem 1.25rem; }
+  .two b {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 0.55rem;
+  }
+  .two .ko b { color: var(--cachet); }
+  .two .ok b { color: var(--vert); }
+  .two p { font-size: 0.92rem; line-height: 1.5; color: var(--ink-2); }
+  .two code { font-size: 0.82em; }
+
+  .note.refus       { border-left-color: var(--cachet); background: var(--cachet-soft); }
+  .note.refus .label{ color: var(--cachet); }
+</style>
+
+<div class="page">
+
+  <header class="masthead">
+    <p class="eyebrow">Projet springsecurity · Phase 2 · Récapitulatif</p>
+    <h1>Un clone et rien d'autre</h1>
+    <p class="dek">Ce que Docker fait vraiment de ton projet : une image et ses couches,
+      trois conteneurs sur un réseau, et le seul piège du chantier — celui qui ne se voit
+      dans aucun fichier pris isolément.</p>
+    <div class="meta">
+      <span><b>Chantier</b> dockerisation · 5 étapes</span>
+      <span><b>Livré</b> 27 août 2026</span>
+      <span><b>Fiche</b> 28 août 2026</span>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <nav class="toc" aria-label="Sommaire">
+      <p>Sommaire</p>
+      <ol>
+        <li><a href="#s1"><span class="num">1</span>Le problème</a></li>
+        <li><a href="#s2"><span class="num">2</span>L'image</a></li>
+        <li><a href="#s3"><span class="num">3</span>Le contexte</a></li>
+        <li><a href="#s4"><span class="num">4</span>Le réseau</a></li>
+        <li><a href="#s5"><span class="num">5</span>Le piège</a></li>
+        <li><a href="#s6"><span class="num">6</span>L'ordre</a></li>
+        <li><a href="#s7"><span class="num">7</span>Le realm</a></li>
+        <li><a href="#recap"><span class="num">§</span>En une phrase</a></li>
+      </ol>
+    </nav>
+
+    <div class="col">
+
+      <!-- ================================================================= -->
+      <section id="s1">
+        <h2><span class="num">01 · Le point de départ</span>Ce que la dockerisation a réellement acheté</h2>
+
+        <p>Jusqu'au 27 août, ce dépôt avait une propriété gênante qu'on peut énoncer
+          sans détour : <strong>personne d'autre que ton poste ne pouvait le démarrer</strong>.
+          Pas par négligence — au contraire, par application stricte de la règle « pas de
+          secrets dans les fichiers versionnés ». Tout ce qui portait un mot de passe était
+          gitignoré, donc absent d'un clone.</p>
+
+        <p>Ce n'est pas une hypothèse : l'étape 5 du chantier a cloné le dépôt dans un
+          répertoire vide et constaté l'inventaire avant de lancer quoi que ce soit.</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Ce que le clone contient</th><th>Ce qu'il ne contient pas</th></tr></thead>
+            <tbody>
+              <tr><td>le code Java, le <code>pom.xml</code>, les tests</td><td><code>.env</code> — donc pas de <code>DB_PASSWORD</code></td></tr>
+              <tr><td>la configuration Spring</td><td><code>keycloak/demo-bank-realm.json</code> — pas de realm</td></tr>
+              <tr><td>le realm de <em>test</em>, versionné sans secret</td><td><code>keycloak/dev-credentials.txt</code> — pas de mot de passe admin</td></tr>
+              <tr><td>la collection Postman</td><td>l'environnement Postman</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Un nouveau venu devait donc exécuter la procédure « Reconstruire l'environnement
+          de dev » : cinq étapes, deux <code>docker run</code> à rallonge, et des mots de passe
+          qu'il fallait <em>inventer</em> faute de pouvoir les recevoir. C'est exactement ce
+          malentendu qui avait produit le faux « mot de passe changé » du 24 août.</p>
+
+        <div class="note retenir">
+          <span class="label">Ce que le chantier a changé</span>
+          <p>Depuis le 27 août, <code>git clone</code> puis <code>docker compose up -d --build</code>
+            suffit. Aucun fichier à créer, aucun secret à obtenir. La procédure manuelle n'a pas
+            disparu — elle reste le mode de travail VS Code — mais elle n'est plus le
+            <em>péage d'entrée</em> du projet.</p>
+        </div>
+
+        <h3>Trois mots qu'il faut cesser de confondre</h3>
+
+        <p>Presque toutes les confusions Docker viennent de là. Le vocabulaire est
+          heureusement analogue à celui que tu connais déjà en Java.</p>
+
+        <div class="trio">
+          <div>
+            <b>Image</b>
+            <span>Un modèle figé, en lecture seule, construit une fois. C'est la
+              <em>classe</em>.</span>
+          </div>
+          <div>
+            <b>Conteneur</b>
+            <span>Une exécution de cette image, avec son propre système de fichiers jetable.
+              C'est l'<em>instance</em>.</span>
+          </div>
+          <div>
+            <b>Volume</b>
+            <span>Un disque géré par Docker, monté dans un conteneur et qui lui
+              <em>survit</em>. C'est la persistance.</span>
+          </div>
+        </div>
+
+        <p>Un conteneur est jetable par construction : tout ce qu'il écrit dans son propre
+          système de fichiers disparaît quand il est supprimé. C'est pourquoi PostgreSQL a un
+          volume dans le compose (les données doivent survivre à un <code>down</code>) et
+          pourquoi Keycloak, lui, n'en a délibérément pas — on y reviendra, c'est un piège
+          désamorcé.</p>
+
+        <h3>Les cinq fichiers que le chantier a ajoutés</h3>
+
+        <div class="tree">
+          <div><span class="realm">springsecurity/</span></div>
+          <div><span class="lvl">│</span></div>
+          <div><span class="lvl">├──</span> <span class="realm">Dockerfile</span> <span class="lvl">············</span> <span class="desc">l'image de l'application, en deux étages</span></div>
+          <div><span class="lvl">├──</span> <span class="realm">.dockerignore</span> <span class="lvl">·········</span> <span class="desc">ce qui a le droit d'entrer dans le contexte de build</span></div>
+          <div><span class="lvl">├──</span> <span class="realm">docker-compose.yml</span> <span class="lvl">····</span> <span class="desc">les trois services, leurs sondes, leur ordre</span></div>
+          <div><span class="lvl">│</span></div>
+          <div><span class="lvl">├──</span> <span class="master">docker/keycloak/</span></div>
+          <div><span class="lvl">│&nbsp;&nbsp;&nbsp;└──</span> <span class="realm">demo-bank-realm.json</span> <span class="desc">versionné, et sans un seul secret</span></div>
+          <div><span class="lvl">│</span></div>
+          <div><span class="lvl">└──</span> <span class="master">src/main/resources/</span></div>
+          <div><span class="lvl">&nbsp;&nbsp;&nbsp;&nbsp;└──</span> <span class="realm">application-docker.yml</span> <span class="desc">le quatrième profil</span></div>
+        </div>
+
+        <p>Aucun fichier de configuration existant n'a eu à changer : ni
+          <code>application.yml</code>, ni <code>application-dev.yml</code>. Lancer
+          l'application depuis VS Code contre les conteneurs du poste reste le mode de travail
+          normal, et le chantier ne l'a pas touché.</p>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s2">
+        <h2><span class="num">02 · La fabrication</span>L'image : une pile de couches, et l'ordre qui décide de tout</h2>
+
+        <p>Un <code>Dockerfile</code> est une suite d'instructions, et <strong>chaque
+          instruction produit une couche</strong> : la différence qu'elle introduit dans le
+          système de fichiers. L'image finale n'est pas un bloc, c'est cet empilement, du bas
+          vers le haut.</p>
+
+        <p>Deux conséquences en découlent, et elles gouvernent l'intégralité du fichier.</p>
+
+        <h3>Conséquence 1 — le cache, et sa cascade</h3>
+
+        <p>Docker réutilise une couche déjà construite tant que son entrée n'a pas changé.
+          Mais dès qu'une couche est invalidée, <strong>toutes celles qui la suivent le sont
+          aussi</strong>, sans exception : une couche décrit un delta appliqué à l'état
+          précédent, elle ne peut donc pas être réutilisée sur un état différent.</p>
+
+        <p>Autrement dit, l'ordre des instructions ne relève pas du style. Il décide du temps
+          de chaque rebuild.</p>
+
+        <figure class="bleed">
+          <div class="figframe">
+            <svg viewBox="0 0 740 336" role="img" aria-labelledby="figcache">
+              <title id="figcache">Comparaison de deux ordres d'instructions dans le Dockerfile après modification d'une ligne de code</title>
+              <g font-family="IBM Plex Mono, monospace">
+
+                <text x="0" y="12" font-size="11.5" font-weight="600" fill="#A82F27">L'ORDRE NAÏF</text>
+                <text x="400" y="12" font-size="11.5" font-weight="600" fill="#1F6B4A">L'ORDRE RETENU</text>
+
+                <!-- colonne gauche -->
+                <g>
+                  <rect x="0" y="26" width="320" height="42" rx="3" fill="none" stroke="#1F6B4A" stroke-width="1.2"/>
+                  <text x="12" y="45" font-size="11" fill="currentColor">FROM temurin:21-jdk</text>
+                  <text x="12" y="60" font-size="10" fill="#1F6B4A">repris du cache</text>
+
+                  <rect x="0" y="76" width="320" height="42" rx="3" fill="none" stroke="#A82F27" stroke-width="1.2"/>
+                  <text x="12" y="95" font-size="11" fill="currentColor">COPY . .</text>
+                  <text x="12" y="110" font-size="10" fill="#A82F27">une ligne de Java a changé → invalidée</text>
+
+                  <rect x="0" y="126" width="320" height="42" rx="3" fill="none" stroke="#A82F27" stroke-width="1.2"/>
+                  <text x="12" y="145" font-size="11" fill="currentColor">RUN ./mvnw dependency:go-offline</text>
+                  <text x="12" y="160" font-size="10" fill="#A82F27">en cascade → 60 Mo re-téléchargés</text>
+
+                  <rect x="0" y="176" width="320" height="42" rx="3" fill="none" stroke="#A82F27" stroke-width="1.2"/>
+                  <text x="12" y="195" font-size="11" fill="currentColor">RUN ./mvnw package</text>
+                  <text x="12" y="210" font-size="10" fill="#A82F27">en cascade</text>
+                </g>
+
+                <!-- colonne droite -->
+                <g>
+                  <rect x="400" y="26" width="320" height="42" rx="3" fill="none" stroke="#1F6B4A" stroke-width="1.2"/>
+                  <text x="412" y="45" font-size="11" fill="currentColor">FROM temurin:21-jdk</text>
+                  <text x="412" y="60" font-size="10" fill="#1F6B4A">repris du cache</text>
+
+                  <rect x="400" y="76" width="320" height="42" rx="3" fill="none" stroke="#1F6B4A" stroke-width="1.2"/>
+                  <text x="412" y="95" font-size="11" fill="currentColor">COPY .mvn mvnw pom.xml</text>
+                  <text x="412" y="110" font-size="10" fill="#1F6B4A">le pom n'a pas bougé → repris</text>
+
+                  <rect x="400" y="126" width="320" height="42" rx="3" fill="none" stroke="#1F6B4A" stroke-width="1.2"/>
+                  <text x="412" y="145" font-size="11" fill="currentColor">RUN ./mvnw dependency:go-offline</text>
+                  <text x="412" y="160" font-size="10" fill="#1F6B4A">repris → zéro téléchargement</text>
+
+                  <rect x="400" y="176" width="320" height="42" rx="3" fill="none" stroke="#A82F27" stroke-width="1.2"/>
+                  <text x="412" y="195" font-size="11" fill="currentColor">COPY src/ src/</text>
+                  <text x="412" y="210" font-size="10" fill="#A82F27">invalidée — c'est ici, et seulement ici</text>
+
+                  <rect x="400" y="226" width="320" height="42" rx="3" fill="none" stroke="#A82F27" stroke-width="1.2"/>
+                  <text x="412" y="245" font-size="11" fill="currentColor">RUN ./mvnw package</text>
+                  <text x="412" y="260" font-size="10" fill="#A82F27">en cascade — la compilation seule</text>
+                </g>
+
+                <line x1="0" y1="292" x2="740" y2="292" stroke="currentColor" stroke-width="1" opacity="0.25"/>
+                <text x="0" y="312" font-size="11" fill="currentColor">Même image produite. Le second rebuild ne retélécharge rien.</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption>Le découpage <code>pom.xml</code> d'abord, <code>src/</code> ensuite, est
+            la seule raison d'être des quatre premières instructions du builder.</figcaption>
+        </figure>
+
+        <h3>Conséquence 2 — une couche ne s'efface jamais</h3>
+
+        <p>Une couche est immuable. Si une instruction copie un fichier et qu'une instruction
+          ultérieure le supprime, la <em>couche intermédiaire le contient toujours</em>, et
+          elle reste lisible par quiconque récupère l'image. C'est le fondement de la
+          section suivante.</p>
+
+        <h3>Deux étages : ce qui construit n'est pas ce qui exécute</h3>
+
+        <p>Le <code>Dockerfile</code> du projet est <em>multi-stage</em>. Le premier étage part
+          d'un JDK, télécharge Maven, compile. Le second part d'un JRE nu et ne copie que le
+          résultat du premier. Tout l'étage de compilation — Maven, le compilateur, le cache
+          <code>~/.m2</code> de plusieurs centaines de Mo — est jeté.</p>
+
+        <p>Le tri se fait sur une question simple : <em>ce composant sert-il à l'exécution ?</em>
+          Un compilateur, non. D'où 164 Mo au lieu des ~700 Mo qu'aurait pesé une image
+          mono-étage.</p>
+
+        <div class="note piege">
+          <span class="label">docker image ls ment</span>
+          <p>La commande affiche <strong>575 Mo</strong> pour cette image. BuildKit produit des
+            manifestes d'attestation et <code>ls</code> additionne tout. La taille réelle se lit
+            avec <code>docker image inspect</code> : 164 Mo.</p>
+        </div>
+
+        <h3>Le jar éclaté en quatre couches</h3>
+
+        <p>Le <em>fat jar</em> produit par Spring Boot est un fichier unique de 61 Mo. Copié
+          tel quel, il forme une seule couche : changer une ligne de code invalide les 61 Mo,
+          qu'il faut repousser entièrement vers le registre à chaque déploiement.</p>
+
+        <p>Spring Boot sait le découper lui-même, par volatilité croissante :</p>
+
+        <pre>RUN java <span class="k">-Djarmode=tools</span> -jar target/*.jar extract --layers --launcher</pre>
+
+        <div class="bars">
+          <div class="row">
+            <div class="lab"><b>dependencies</b><span>63,2 Mo · change quand le pom change</span></div>
+            <div class="track"><i class="fill" style="width:100%"></i></div>
+          </div>
+          <div class="row">
+            <div class="lab"><b>spring-boot-loader</b><span>676 Ko · change à la montée de version de Boot</span></div>
+            <div class="track"><i class="fill" style="width:1.1%"></i></div>
+          </div>
+          <div class="row">
+            <div class="lab"><b>snapshot-dependencies</b><span>4 Ko · vide sur ce projet</span></div>
+            <div class="track"><i class="fill" style="width:0.35%"></i></div>
+          </div>
+          <div class="row hot">
+            <div class="lab"><b>application</b><span>221 Ko · change à chaque commit</span></div>
+            <div class="track"><i class="fill" style="width:0.4%"></i></div>
+          </div>
+          <p class="foot">Barres à l'échelle réelle. La seule couche qui bouge d'un commit à
+            l'autre est le trait du bas.</p>
+        </div>
+
+        <p>Les quatre répertoires sont ensuite copiés par quatre <code>COPY</code> distincts,
+          du plus stable au plus volatile. C'est cet ordre, encore, qui rend le découpage
+          utile : un <code>COPY</code> unique n'aurait rien changé.</p>
+
+        <div class="note piege">
+          <span class="label">Trois pièges rencontrés</span>
+          <p><code>-Djarmode=layertools</code> a <strong>disparu après Boot 3.2</strong> et reste
+            partout dans la documentation en circulation. La forme actuelle est
+            <code>-Djarmode=tools</code>.</p>
+          <p>L'<code>ENTRYPOINT</code> n'est pas <code>java -jar</code> : l'extraction produit un
+            jar <em>éclaté</em>, pas un fichier <code>.jar</code>. On lance donc le launcher,
+            <code>org.springframework.boot.loader.launch.JarLauncher</code> — le segment
+            <code>.launch</code> date de Boot 3.2, l'ancien chemin ne résout plus.</p>
+          <p><code>mvnw</code> était enregistré dans git en mode <code>100644</code>, sans bit
+            exécutable — séquelle du développement sous Windows. <code>./mvnw</code> échouait en
+            <code>exit 126</code> sur <em>tout</em> clone Linux, et rien ne l'avait détecté : la CI
+            appelle <code>mvn</code>, pas <code>./mvnw</code>. Corrigé dans le dépôt, et le
+            <code>Dockerfile</code> pose quand même un <code>chmod +x</code>.</p>
+        </div>
+
+        <div class="note retenir">
+          <span class="label">Et l'utilisateur</span>
+          <p>L'image crée un utilisateur <code>spring</code> et bascule dessus avant
+            l'<code>ENTRYPOINT</code>. Un processus applicatif n'a aucune raison d'être root : en
+            cas d'évasion du conteneur, c'est l'UID du processus qui est présenté à l'hôte.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s3">
+        <h2><span class="num">03 · La sécurité</span>Le contexte de build, ou pourquoi <code>.dockerignore</code> n'est pas une optimisation</h2>
+
+        <p>Dans <code>docker build .</code>, le point final n'indique pas « où se trouve le
+          Dockerfile ». Il désigne le <strong>contexte de build</strong> : l'ensemble des
+          fichiers que le client Docker <em>envoie</em> au démon.</p>
+
+        <p>Ce détail surprend, et il vient de l'architecture : <code>docker</code> est un
+          client, le démon est un processus séparé qui peut même tourner sur une autre machine.
+          Il ne « voit » pas ton disque. Il faut donc lui transmettre les fichiers — et par
+          défaut, c'est tout le répertoire qui part.</p>
+
+        <p>Dans ce dépôt précisément, tout le répertoire, cela signifie ceci :</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Fichier gitignoré</th><th>Ce qu'il porte</th></tr></thead>
+            <tbody>
+              <tr><td><code>.env</code></td><td>le <code>DB_PASSWORD</code></td></tr>
+              <tr><td><code>keycloak/dev-credentials.txt</code></td><td>le mot de passe admin, les deux utilisateurs, le client_secret</td></tr>
+              <tr><td><code>keycloak/demo-bank-realm.json</code></td><td>le client_secret en clair</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note piege">
+          <span class="label">Le risque est irréversible</span>
+          <p>Un <code>COPY . .</code> maladroit suffirait à les faire entrer dans une couche. Et
+            comme une couche ne s'efface jamais (section 02), <strong>supprimer le fichier plus
+            loin dans le Dockerfile ne le retire pas de l'image</strong>. Une image se
+            <code>docker save</code>, se pousse sur un registre, se partage — le secret est
+            alors publié, définitivement.</p>
+        </div>
+
+        <h3>Liste blanche, et non liste noire</h3>
+
+        <p>D'où la forme du fichier : tout est exclu, puis on réintroduit nommément les quatre
+          entrées dont le Dockerfile a besoin.</p>
+
+        <pre><span class="c"># tout est exclu…</span>
+*
+
+<span class="c"># …puis on réintroduit</span>
+!pom.xml
+!mvnw
+!.mvn
+!src</pre>
+
+        <div class="two">
+          <div class="ko">
+            <b>Liste noire</b>
+            <p>Protège ce qu'on a <em>pensé à nommer</em>. Le fichier à secret ajouté au dépôt
+              le mois prochain n'y sera pas, et personne ne s'en apercevra.</p>
+          </div>
+          <div class="ok">
+            <b>Liste blanche</b>
+            <p>Protège aussi ce qui n'existe pas encore. Un nouveau fichier est exclu par
+              défaut ; l'oubli se manifeste par un build qui échoue, pas par une fuite
+              silencieuse.</p>
+          </div>
+        </div>
+
+        <p>C'est la même logique de conception que le <code>anyRequest().authenticated()</code>
+          de <code>SecurityConfig</code> : on ferme par défaut, on ouvre nommément. Le bénéfice
+          annexe — <code>target/</code> ne part plus dans le contexte, le build est plus rapide —
+          n'est qu'un effet secondaire agréable.</p>
+
+        <div class="note retenir">
+          <span class="label">Ordre d'écriture</span>
+          <p>Le <code>.dockerignore</code> a été écrit à l'étape 1 du chantier, <strong>avant le
+            moindre <code>docker build</code></strong>. C'est délibéré : c'est le premier build
+            qui aurait capturé les secrets.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s4">
+        <h2><span class="num">04 · Le réseau</span>« localhost » cesse de vouloir dire ce que tu crois</h2>
+
+        <p>C'est le changement conceptuel le plus important du chantier, et celui qui explique
+          les trois quarts des erreurs qu'on rencontre en dockerisant une application
+          existante.</p>
+
+        <p><strong>Chaque conteneur possède sa propre pile réseau.</strong> Depuis l'intérieur
+          du conteneur de l'application, <code>localhost</code> ne désigne pas ta machine :
+          il désigne <em>ce conteneur-là</em>. Un <code>localhost:5433</code> hérité du profil
+          <code>dev</code> n'y trouve donc rien du tout.</p>
+
+        <p>Compose résout cela de deux façons, qu'il faut bien distinguer.</p>
+
+        <ul class="plain">
+          <li><strong>Un réseau et un DNS interne.</strong> Chaque service du
+            <code>docker-compose.yml</code> est joignable par son <em>nom de service</em> :
+            <code>postgres</code>, <code>keycloak</code>. Le nom résout vers l'IP du conteneur,
+            et on parle alors au <strong>port du conteneur</strong> — 5432, 8080 — jamais au
+            port publié.</li>
+          <li><strong>La publication de ports</strong>, pour ce qui doit rester joignable depuis
+            l'extérieur. <code>"127.0.0.1:8081:8080"</code> se lit de gauche à droite :
+            <em>sur l'hôte</em> 8081, <em>vers le conteneur</em> 8080. Le préfixe
+            <code>127.0.0.1</code> restreint l'écoute à cette machine, au lieu de
+            <code>0.0.0.0</code> qui l'exposerait sur toutes les interfaces.</li>
+        </ul>
+
+        <figure class="bleed">
+          <div class="figframe">
+            <svg viewBox="0 0 740 380" role="img" aria-labelledby="fignet">
+              <title id="fignet">Topologie du compose : le navigateur passe par les ports publiés, l'application par le DNS interne</title>
+              <g font-family="IBM Plex Mono, monospace">
+
+                <rect x="1" y="24" width="738" height="348" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"/>
+                <text x="12" y="17" font-size="10.5" fill="currentColor" opacity="0.8">TON POSTE · L'HÔTE</text>
+
+                <rect x="230" y="64" width="494" height="292" rx="4" fill="none" stroke="#27409A" stroke-width="1.2" stroke-dasharray="4 3"/>
+                <text x="242" y="82" font-size="10.5" fill="#27409A">RÉSEAU COMPOSE · DNS INTERNE</text>
+
+                <rect x="16" y="120" width="150" height="72" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                <text x="30" y="150" font-size="11.5" fill="currentColor">Navigateur</text>
+                <text x="30" y="167" font-size="9.5" fill="currentColor" opacity="0.75">Swagger UI · Postman</text>
+
+                <rect x="254" y="120" width="170" height="72" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                <text x="268" y="150" font-size="11.5" fill="currentColor">app</text>
+                <text x="268" y="167" font-size="9.5" fill="currentColor" opacity="0.75">profil docker</text>
+
+                <rect x="516" y="120" width="180" height="72" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                <text x="530" y="150" font-size="11.5" fill="currentColor">keycloak</text>
+                <text x="530" y="167" font-size="9.5" fill="currentColor" opacity="0.75">KC_HOSTNAME figé</text>
+
+                <rect x="516" y="252" width="180" height="72" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                <text x="530" y="282" font-size="11.5" fill="currentColor">postgres</text>
+                <text x="530" y="299" font-size="9.5" fill="#1F6B4A">aucun port publié</text>
+
+                <defs>
+                  <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M0 0 L8 4 L0 8 z" fill="currentColor"/>
+                  </marker>
+                  <marker id="arb" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M0 0 L8 4 L0 8 z" fill="#27409A"/>
+                  </marker>
+                </defs>
+
+                <path d="M91 120 L91 44 L606 44 L606 118" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar)"/>
+                <text x="250" y="38" font-size="10" fill="currentColor">port publié · http://localhost:8081</text>
+
+                <path d="M166 156 L250 156" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar)"/>
+                <text x="170" y="148" font-size="9.5" fill="currentColor">publié · :8080</text>
+
+                <path d="M424 148 L512 148" fill="none" stroke="#27409A" stroke-width="1.4" marker-end="url(#arb)"/>
+                <text x="428" y="138" font-size="9.5" fill="#27409A">keycloak:8080</text>
+
+                <path d="M339 192 L339 288 L512 288" fill="none" stroke="#27409A" stroke-width="1.4" marker-end="url(#arb)"/>
+                <text x="348" y="282" font-size="9.5" fill="#27409A">postgres:5432</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption>En bleu, les trajets internes au réseau compose. En gris, ceux qui
+            traversent la frontière par un port publié. PostgreSQL n'est joignable que de
+            l'intérieur — d'où l'absence totale de conflit avec le conteneur
+            <code>postgres-local</code> du poste.</figcaption>
+        </figure>
+
+        <p>La traduction du profil <code>dev</code> vers le profil <code>docker</code> se réduit
+          alors à un tableau :</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Adresse</th><th>Profil dev</th><th>Profil docker</th></tr></thead>
+            <tbody>
+              <tr><td>Base de données</td><td><code>localhost:5433</code></td><td><code>postgres:5432</code></td></tr>
+              <tr><td>Clés de Keycloak</td><td><code>localhost:8081</code></td><td><code>keycloak:8080</code></td></tr>
+              <tr><td>Émetteur exigé</td><td><code>localhost:8081</code></td><td><code>localhost:8081</code> ⚠️</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Les deux premières lignes sont de simples remplacements : le port <code>5433</code>
+          n'existait que sur l'hôte, il n'a aucun sens à l'intérieur. La troisième ligne, elle,
+          ne se remplace pas — et c'est le sujet de la section suivante.</p>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s5">
+        <h2><span class="num">05 · Le piège</span>Le claim <code>iss</code> : deux consommateurs qui ne sont pas au même endroit</h2>
+
+        <p>Rappel de la fiche précédente : un token porte un claim <code>iss</code>, l'adresse
+          de celui qui l'a émis. Le resource server <em>exige</em> une valeur précise, et rejette
+          en 401 tout token dont l'<code>iss</code> diffère. C'est ce qui empêche un token émis
+          par un autre Keycloak d'être accepté par erreur.</p>
+
+        <p>Le fait qui déclenche le piège est celui-ci : <strong>Keycloak dérive le claim
+          <code>iss</code> de l'URL par laquelle on l'a appelé</strong>. Appelé sur
+          <code>localhost:8081</code>, il émet des tokens qui l'affirment ; appelé sur
+          <code>keycloak:8080</code>, de même.</p>
+
+        <p>Or l'<code>issuer-uri</code> a deux consommateurs, et la dockerisation vient de les
+          séparer physiquement :</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Qui</th><th>Joint Keycloak par</th><th>Pourquoi</th></tr></thead>
+            <tbody>
+              <tr><td>Le navigateur</td><td><code>http://localhost:8081</code></td><td>il tourne sur l'hôte, il ne connaît que les ports publiés</td></tr>
+              <tr><td>Spring</td><td><code>http://keycloak:8080</code></td><td>il tourne dans le réseau compose, où <code>localhost</code> est lui-même</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Pourquoi le réflexe évident échoue</h3>
+
+        <div class="two">
+          <div class="ko">
+            <b>Le raisonnement naturel</b>
+            <p>« <code>localhost</code> ne marche plus dans un conteneur, je remplace par le nom
+              de service, comme pour la base. » On écrit
+              <code>issuer-uri: http://keycloak:8080/realms/demo-bank</code>, et tout
+              <em>paraît</em> juste.</p>
+          </div>
+          <div class="ko">
+            <b>Ce qui se passe</b>
+            <p>Le navigateur obtient son token sur <code>localhost:8081</code>, donc avec
+              <code>iss: localhost:8081</code>. Spring exige <code>keycloak:8080</code>.
+              <strong>401 sur toute l'API</strong> — alors que chaque fichier de configuration,
+              lu isolément, semble correct.</p>
+          </div>
+        </div>
+
+        <p>C'est le propre de ce genre de bug : il n'existe dans aucun fichier. Il n'apparaît
+          qu'à la jonction de deux fichiers qui ont chacun raison de leur côté.</p>
+
+        <h3>La solution : dissocier deux rôles qu'une seule propriété cumulait</h3>
+
+        <p>Le point à retenir est là. <code>issuer-uri</code>, en profil <code>dev</code>, fait
+          <strong>deux</strong> choses sans qu'on s'en aperçoive :</p>
+
+        <ul class="plain">
+          <li><strong>Aller chercher</strong> — Spring y télécharge
+            <code>.well-known/openid-configuration</code>, y trouve l'adresse du JWKS, et en
+            déduit les clés publiques avec lesquelles vérifier les signatures.</li>
+          <li><strong>Exiger</strong> — la même valeur devient l'émetteur attendu, comparé au
+            claim <code>iss</code> de chaque token présenté.</li>
+        </ul>
+
+        <p>En dev, ces deux adresses coïncident, donc rien ne pousse à les distinguer. Dans le
+          compose, elles divergent. Il suffit alors de renseigner les deux propriétés :</p>
+
+        <pre><span class="k">issuer-uri</span>:  http://localhost:8081/realms/demo-bank
+<span class="c">#            ↑ ce qu'on EXIGE — l'adresse vue par le navigateur</span>
+<span class="k">jwk-set-uri</span>: http://keycloak:8080/realms/demo-bank/protocol/openid-connect/certs
+<span class="c">#            ↑ d'où on LIT les clés — l'adresse vue depuis le réseau interne</span></pre>
+
+        <div class="note retenir">
+          <span class="label">Le mécanisme exact</span>
+          <p>Quand <code>jwk-set-uri</code> est présent, Spring Boot <strong>ne fait aucune
+            découverte OIDC</strong> : il construit le décodeur directement sur cette URL. Mais
+            il applique quand même le validateur d'issuer bâti depuis <code>issuer-uri</code>.
+            Les deux rôles se séparent proprement — <em>par la configuration seule, sans une
+            ligne de Java</em>.</p>
+        </div>
+
+        <p>Côté compose, une variable termine le travail : <code>KC_HOSTNAME:
+          http://localhost:8081</code> <strong>fige</strong> le claim <code>iss</code>. Sans
+          elle, Keycloak continuerait à le dériver de chaque requête, et les deux
+          interlocuteurs verraient deux émetteurs différents.</p>
+
+        <div class="note refus">
+          <span class="label">Ce que le plan avait envisagé, et pourquoi c'est écarté</span>
+          <p>Trois pistes avaient été listées à l'ouverture, sans en choisir aucune avant
+            l'expérience. La première — ajouter <code>keycloak</code> au <code>/etc/hosts</code>
+            du poste — imposait une manipulation manuelle hors du dépôt, donc une
+            sixième étape de reconstruction : un recul par rapport à l'objectif même du
+            chantier. La deuxième reposait sur <code>host.docker.internal</code>. La troisième,
+            retenue, était réputée « propre mais coûteuse en code Java ». Elle n'a coûté aucun
+            Java : Boot le prévoyait déjà.</p>
+        </div>
+
+        <div class="note preuve">
+          <span class="label">Contre-épreuve du 27 août, contre le compose réel</span>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Requête</th><th>Attendu</th><th></th></tr></thead>
+              <tbody>
+                <tr><td><code>GET /public/ping</code> sans token</td><td class="num-cell code-200">200</td><td>✅</td></tr>
+                <tr><td><code>GET /api/profile</code> sans token</td><td class="num-cell code-401">401</td><td>✅</td></tr>
+                <tr><td><code>GET /api/profile</code> (andriy)</td><td class="num-cell code-200">200</td><td>✅</td></tr>
+                <tr><td><code>GET /api/books</code> (marie, USER)</td><td class="num-cell code-200">200</td><td>✅</td></tr>
+                <tr><td><code>DELETE /api/books/1</code> (marie)</td><td class="num-cell code-403">403</td><td>✅</td></tr>
+                <tr><td><code>DELETE /api/books/1</code> (andriy)</td><td class="num-cell code-404">404</td><td>✅</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Ce que ce tableau prouve et qu'un simple « ça démarre » n'aurait pas prouvé : le
+            token porte <code>iss: localhost:8081</code> tandis que Spring lit les clés sur
+            <code>keycloak:8080</code>, <strong>et la validation passe quand même</strong>.</p>
+        </div>
+
+        <div class="note piege">
+          <span class="label">Effet de bord à connaître</span>
+          <p>Sans découverte OIDC, le décodeur se construit <strong>sans appel réseau</strong>.
+            L'application ne meurt donc plus au démarrage si Keycloak est absent, contrairement
+            aux profils <code>dev</code> et <code>prod</code> : elle échouera au premier token
+            présenté. Ce n'est pas une amélioration délibérée, c'est une conséquence — et c'est
+            la raison pour laquelle l'ordre de démarrage reste imposé dans le compose.</p>
+        </div>
+
+        <div class="note preuve">
+          <span class="label">Une crainte levée</span>
+          <p><code>CLAUDE.md</code> annonçait qu'il faudrait régénérer <code>api/openapi.json</code>.
+            C'était faux, et c'est vérifié : le spec servi par l'application conteneurisée est
+            <strong>identique</strong> au fichier commité. La raison de fond est la même que
+            ci-dessus — l'URL de découverte OIDC du spec s'adresse au <em>navigateur</em>, qui
+            joint Keycloak par l'hôte quoi qu'il arrive.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s6">
+        <h2><span class="num">06 · L'orchestration</span>Démarrer trois conteneurs dans le bon ordre</h2>
+
+        <p>Le compose doit lancer PostgreSQL, Keycloak et l'application. L'ordre n'est pas
+          indifférent : <strong>Keycloak met une vingtaine de secondes à répondre</strong>, et
+          l'application a besoin de la base dès son démarrage, <code>ddl-auto: update</code>
+          devant générer le schéma.</p>
+
+        <div class="note piege">
+          <span class="label">depends_on ne fait pas ce qu'on croit</span>
+          <p>Sous sa forme courte, <code>depends_on</code> n'attend que la <strong>création</strong>
+            du conteneur, pas sa disponibilité. Le compose démarrerait l'application dans la
+            seconde, et elle mourrait — HikariCP est en <em>fail-fast</em>.</p>
+          <p>Il faut la forme longue, <code>condition: service_healthy</code>, qui suppose un
+            <em>healthcheck</em> déclaré sur le service attendu.</p>
+        </div>
+
+        <p>Un healthcheck est une commande exécutée <em>à l'intérieur</em> du conteneur, à
+          intervalle régulier ; le conteneur est <code>healthy</code> quand elle sort en 0.
+          D'où une contrainte inhabituelle : la commande doit exister dans l'image, qui est
+          souvent minimale.</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Service</th><th>Sonde</th><th>Comment</th></tr></thead>
+            <tbody>
+              <tr><td><code>postgres</code></td><td><code>pg_isready</code></td><td>fourni par l'image</td></tr>
+              <tr><td><code>keycloak</code></td><td><code>/health/ready</code></td><td>ni curl, ni wget, ni nc — mais <code>bash</code>, dont la redirection <code>/dev/tcp</code> suffit à parler HTTP</td></tr>
+              <tr><td><code>app</code></td><td><code>/public/ping</code></td><td><code>curl</code>, présent dans <code>temurin:21-jre</code> (base Ubuntu)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Deux décisions méritent d'être relevées, parce qu'elles évitent chacune un ajout
+          inutile. Le healthcheck applicatif s'appuie sur <code>/public/ping</code>, qui existe
+          déjà et est en <code>permitAll</code> : <strong>pas besoin d'ajouter Actuator</strong>
+          pour ce seul besoin, ce qui aurait élargi la surface exposée et mérité son propre
+          arbitrage dans <code>SecurityConfig</code>. Et la réserve du plan — « une image JRE nue
+          n'a ni curl ni wget » — s'est révélée <strong>fausse</strong> pour cette image-là.</p>
+
+        <h3>Keycloak n'a aucun volume, et c'est délibéré</h3>
+
+        <p>Le realm est réimporté à chaque démarrage. Ce n'est pas un oubli : l'import Keycloak
+          est en stratégie <code>IGNORE_EXISTING</code>, ce qui veut dire qu'un realm déjà
+          présent n'est <em>jamais</em> mis à jour par le fichier. Avec un volume persistant,
+          modifier le realm versionné n'aurait donc aucun effet — <strong>sans le moindre
+          message</strong>. Ne rien persister supprime le piège plutôt que d'obliger à s'en
+          souvenir.</p>
+
+        <div class="note piege">
+          <span class="label">Deux incidents rencontrés, extérieurs au compose</span>
+          <p>Le bind-mount du realm est <strong>refusé depuis <code>/tmp</code></strong> :
+            <code>mounts denied: the path … is not shared from the host</code>. C'est le partage
+            de fichiers du démon Docker, pas un défaut du compose — le même <code>up</code>
+            depuis <code>$HOME</code> fonctionne.</p>
+          <p>Et un dépôt ne clone que ce qui est <strong>commité</strong> : la validation depuis
+            un clone neuf a donc dû venir <em>après</em> le commit, ordre inhabituel.</p>
+        </div>
+
+        <div class="note retenir">
+          <span class="label">Le mot de passe admin, arbitré autrement</span>
+          <p>Le compose laisse <code>admin</code> par défaut, alors que le conteneur de dev a été
+            durci le 25 août. Ce n'est pas une régression : <strong>les ports sont publiés sur
+            <code>127.0.0.1</code></strong>, donc la console n'est joignable que depuis cette
+            machine. C'est le binding réseau qui protège, pas la valeur du mot de passe — la
+            même raison qui rend <code>andriy/password</code> acceptable.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s7">
+        <h2><span class="num">07 · La clé de voûte</span>Pourquoi le realm peut être versionné sans un seul secret</h2>
+
+        <p>Tout le chantier repose sur un fichier :
+          <code>docker/keycloak/demo-bank-realm.json</code>, versionné, monté en lecture seule,
+          importé au démarrage. C'est lui qui rend le <code>clone &amp;&amp; up</code> possible.
+          Et il ne peut être versionné que parce qu'il ne contient <strong>aucun secret</strong>.</p>
+
+        <p>Non pas parce qu'on les en a retirés — ce serait fragile — mais parce qu'il n'y en a
+          pas à mettre. Le raisonnement, formulé pour la première fois pendant ce chantier :</p>
+
+        <ul class="plain">
+          <li><strong>Un resource server ne s'authentifie jamais comme client.</strong> Ton
+            application ne <em>demande</em> jamais de token : elle en <em>valide</em>. Elle n'a
+            donc besoin d'aucun <code>client_secret</code> — vérifié, aucun des quatre
+            <code>application*.yml</code> n'en déclare, seulement un <code>issuer-uri</code>.</li>
+          <li><strong>Les deux clients du realm sont publics.</strong> <code>swagger-ui</code> et
+            <code>postman</code> tournent dans un navigateur, où un secret ne peut par nature pas
+            rester secret. C'est précisément ce que PKCE remplace.</li>
+          <li>Donc : un realm à deux clients publics, <strong>sans secret par
+            construction</strong>.</li>
+        </ul>
+
+        <p>Le client confidentiel <code>spring-api-client</code> est délibérément absent du realm
+          du compose. Son unique consommateur était le password grant, qui a quitté le projet le
+          25 août — il ne subsiste que dans <code>KeycloakRealmRolesIT</code>, sur un realm de
+          test où il est déjà public.</p>
+
+        <div class="note refus">
+          <span class="label">L'option écartée</span>
+          <p>Inventer un faux <code>client_secret</code> pour pouvoir versionner le realm. Un
+            secret factice dans un fichier versionné <em>ressemble</em> à un vrai secret : la
+            convention « pas de secrets dans les fichiers versionnés » cesserait d'être
+            vérifiable au premier coup d'œil, ce qui est le principal service qu'elle rend.</p>
+        </div>
+
+        <div class="note piege">
+          <span class="label">Divergence assumée entre les deux fiches</span>
+          <p>« Anatomie d'un laissez-passer » décrit un realm à <strong>trois</strong> clients.
+            C'est vrai de <code>keycloak/demo-bank-realm.json</code>, le realm de dev gitignoré ;
+            c'est faux de celui du compose, qui n'en a que deux. Trois realms coexistent
+            désormais dans le projet : dev (gitignoré), test (<code>src/test/resources</code>) et
+            compose (<code>docker/keycloak</code>).</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="recap">
+        <h2><span class="num">§ · Récapitulatif</span>Huit idées à emporter</h2>
+
+        <div class="recap">
+          <div><b>Une couche par instruction</b><span>Invalidée, elle invalide toutes les
+            suivantes. L'ordre du Dockerfile est un choix de performance.</span></div>
+          <div><b>Une couche ne s'efface jamais</b><span>Un secret entré dans une image y reste,
+            même supprimé plus loin. D'où le <code>.dockerignore</code> en liste blanche.</span></div>
+          <div><b>Construire ≠ exécuter</b><span>Deux étages : le JDK et Maven sont jetés,
+            le JRE seul est livré. 164 Mo au lieu de ~700.</span></div>
+          <div><b>localhost, c'est le conteneur</b><span>Entre services on parle par nom de
+            service et port interne ; les ports publiés ne servent qu'à l'hôte.</span></div>
+          <div><b>L'issuer a deux rôles</b><span>Où lire les clés, et quel émetteur exiger. En
+            dev ils coïncident ; sous Docker, <code>jwk-set-uri</code> les sépare.</span></div>
+          <div><b>Attendre la santé, pas la création</b><span><code>condition:
+            service_healthy</code>, donc un healthcheck avec les outils que l'image
+            contient.</span></div>
+          <div><b>Pas de secret à retirer</b><span>Un resource server n'est pas un client. Le
+            realm est versionnable parce qu'il n'a rien à cacher.</span></div>
+          <div><b>La preuve, pas l'intention</b><span>Un clone neuf, <code>docker compose up</code>,
+            et la matrice 200/401/403/404 rejouée. Le reste n'est qu'une hypothèse.</span></div>
+        </div>
+      </section>
+
+      <footer>
+        <p>Fiche de référence du projet <b>springsecurity</b> · rédigée le 28 août 2026 ·
+          seconde d'une série, après « Anatomie d'un laissez-passer ».</p>
+        <p>Elle explique des mécanismes, elle ne tient pas l'état du chantier : celui-ci vit
+          dans <code>CLAUDE.md</code> (section « Docker &amp; compose »), et le journal des
+          décisions dans <code>docs/plan-docker.md</code>. En cas de divergence,
+          <code>CLAUDE.md</code> fait foi.</p>
+      </footer>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+    if (!links.length || !('IntersectionObserver' in window)) return;
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+    var seen = {};
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+      var current = null;
+      Object.keys(map).forEach(function (id) { if (seen[id] && !current) current = id; });
+      links.forEach(function (a) {
+        a.setAttribute('aria-current', a.getAttribute('href') === '#' + current ? 'true' : 'false');
+      });
+    }, { rootMargin: '-10% 0px -70% 0px' });
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+  })();
+</script>
