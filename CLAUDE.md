@@ -3,7 +3,7 @@
 ## Objectif
 Devenir développeur backend moderne — projet démontrable couvrant :
 Java 21 · Spring Boot 4 · Azure · IA générative (Azure OpenAI)
-RAG avec Azure AI Search · Docker · GitHub Actions
+RAG avec PostgreSQL + pgvector · Docker · GitHub Actions
 OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 
 ## Phase actuelle : Phase 2 — CI, Docker, Azure
@@ -709,8 +709,12 @@ qui traverse la frontière.
       l'`AuthorizationFilter`
 
 ### Phase 3 — IA Générative + RAG
+⚠️ **Décision (2026-09-14) : `pgvector` sur PostgreSQL plutôt qu'Azure AI Search.** Coût :
+Azure AI Search facture même au repos, PostgreSQL est déjà en place dans le projet (base
+`demo_db`) et l'extension `pgvector` ajoute le stockage vectoriel sans nouveau service Azure.
+
 - [ ] Intégrer Azure OpenAI
-- [ ] RAG avec Azure AI Search
+- [ ] Activer `pgvector` sur le PostgreSQL existant, RAG dessus (remplace Azure AI Search)
 - [ ] Endpoints IA dans le projet
 
 ### Phase 4 — Observabilité
