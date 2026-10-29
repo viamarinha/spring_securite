@@ -35,11 +35,16 @@ spring:
     username: ${DB_USERNAME:demo}
     password: ${DB_PASSWORD:demo}
 
+  # Même dispositif qu'en dev : Flyway crée le schéma, Hibernate le vérifie.
+  flyway:
+    # Le volume `postgres-data` du compose survit à un `docker compose down` : la base peut
+    # donc déjà porter `books` sans historique Flyway, exactement comme en dev.
+    baseline-on-migrate: true
+
   jpa:
     hibernate:
-      # `update` comme en dev : l'environnement compose est un environnement de
-      # développement, la base démarre vide et le schéma doit être créé.
-      ddl-auto: update
+      # ⚠️ `validate` : voir application-dev.yml. Le schéma vient de db/migration.
+      ddl-auto: validate
     show-sql: false
 
 logging:

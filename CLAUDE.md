@@ -11,6 +11,10 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
   dockerisation faites, restent le job *deploy* et Azure.
 
 ## Chantier en cours
+✅ **Migrations Flyway — terminées le 2026-09-17** (branche `feat/flyway`). Le schéma passe
+d'Hibernate à `db/migration`, `ddl-auto: validate` partout. Débloque le déploiement Azure,
+qui aurait échoué au premier démarrage. Détail dans la section « Migrations Flyway ».
+
 ✅ **Dockerisation — terminée le 2026-08-27** (5 étapes). `git clone && docker compose up`
 suffit désormais à lancer le projet entier. Jusque-là **personne d'autre que ce poste ne
 pouvait le démarrer** : le realm, ses identifiants et `.env` sont gitignorés, et la
@@ -76,6 +80,7 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
 - PostgreSQL 17 via Docker → localhost:5433 (base demo_db)
 - `docker compose up` monte l'ensemble (app + Postgres + Keycloak) — voir « Docker & compose »
 - Spring Data JPA + HikariCP
+- Flyway 12.4.0 pour le schéma (`src/main/resources/db/migration`) — voir « Migrations Flyway »
 - MapStruct 1.6.3 pour le mapping entité ↔ DTO (processeur d'annotations)
 - Lombok (⚠️ ordre imposé dans annotationProcessorPaths :
   lombok → lombok-mapstruct-binding → mapstruct-processor)
@@ -221,13 +226,67 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
 - ✅ Conteneur recréé le 2026-08-25 sur la machine Linux, avec `--restart unless-stopped`
   (il repart au boot) et un mot de passe aléatoire stocké dans `.env`
 - ✅ Entité `Book` (books) + `BookRepository extends JpaRepository<Book, Long>`
-- ✅ `ddl-auto: update` → le schéma est généré par Hibernate (pas de migration Flyway/Liquibase)
+- ✅ **Le schéma vient de Flyway depuis le 2026-09-17**, plus d'Hibernate : `ddl-auto: validate`
+  dans les trois profils. Voir la section « Migrations Flyway »
 - ⚠️ `Book.isbn` porte `@Column(unique = true)` : un doublon remonte en
   PSQLException 23505 → Hibernate ConstraintViolationException →
   Spring DataIntegrityViolationException, traduite en 409 par le service
 - ⚠️ `@GeneratedValue(IDENTITY)` → Hibernate exécute l'INSERT dès `save()` et non au
   commit, donc un try/catch autour de `save()` capture bien la violation.
   En passant à SEQUENCE, l'exception partirait au commit et ce catch deviendrait inopérant
+
+## Migrations Flyway (2026-09-17)
+- Le schéma n'est plus généré par Hibernate : il est décrit par
+  `src/main/resources/db/migration/V1__create_books_table.sql`, versionné.
+  `ddl-auto: validate` dans les **trois** profils — Hibernate ne crée ni ne modifie plus
+  rien, il vérifie au démarrage que les entités et les tables concordent
+- ⚠️ **Pourquoi ce chantier passait avant le déploiement Azure**, et non après : le profil
+  `prod` était déjà en `validate` et rien ne créait le schéma. Un premier démarrage contre
+  une base Azure vierge aurait échoué en `Schema validation: missing table [books]`. Ce
+  n'était pas un raffinement mais un bloqueur
+
+### ⚠️ Trois artefacts, et il n'existe pas de `spring-boot-starter-flyway`
+| Artefact | Rôle | Symptôme s'il manque |
+|----------|------|----------------------|
+| `org.springframework.boot:spring-boot-flyway` | l'auto-configuration | **aucun** message : Flyway n'est jamais lancé |
+| `org.flywaydb:flyway-core` | le moteur | absence de classe |
+| `org.flywaydb:flyway-database-postgresql` | le dialecte | `Unsupported Database: PostgreSQL` |
+
+→ ⚠️ **le premier est le piège**, et il a été rencontré pour de bon le 2026-09-17 : Boot 4 a
+   sorti les auto-configurations de `spring-boot-autoconfigure` vers un module par
+   technologie. Avec `flyway-core` seul, Flyway est bien dans le classpath et Boot ne
+   l'exécute jamais, **en silence**
+→ le symptôme accuse quelqu'un d'autre : `Schema validation: missing table [books]`, qui
+   désigne Hibernate. Contre-épreuve faite : un balayage du classpath complet ne trouvait
+   aucune classe `FlywayAutoConfiguration` ; après ajout de `spring-boot-flyway`, elle
+   apparaît en `org/springframework/boot/flyway/autoconfigure/`
+→ ⚠️ toute la documentation Flyway + Boot en circulation est écrite pour Boot 3, où
+   `flyway-core` suffisait
+
+### `baseline-on-migrate`, et pourquoi il n'est pas en prod
+- `dev` et `docker` : **`baseline-on-migrate: true`**. Ces bases existent depuis avant
+  Flyway — elles portent `books` mais aucune table `flyway_schema_history`, et Flyway refuse
+  par défaut de démarrer sur un schéma non vide qu'il n'a pas créé. La clé lui fait poser une
+  baseline en version 1, donc V1 n'est **pas** rejouée par-dessus une table déjà là
+- `prod` : **volontairement absent**. Un schéma non vide sans historique y est une anomalie
+  et doit faire échouer le démarrage. Baseliner une base inconnue reviendrait à déclarer
+  conforme un schéma que personne n'a vérifié
+- ⚠️ conséquence : les deux chemins produisent des historiques **différents**, et les deux
+  sont vérifiés. Base vierge → une ligne `1 | create books table | SQL`. Base existante →
+  une ligne `1 | << Flyway Baseline >> | BASELINE`. Constaté sur le compose le 2026-09-17
+
+### La migration V1
+- DDL **extrait de la base réelle** (`pg_dump --schema-only` sur le conteneur du compose) et
+  non écrit de mémoire : une migration initiale divergente casserait toutes les bases en place
+- deux écarts volontaires, aucun structurel : la contrainte d'unicité est nommée
+  `uk_books_isbn` au lieu du hash `ukkibbepcitr0a3cpk3rfr7nihn` d'Hibernate (c'est ce nom qui
+  apparaîtra dans l'erreur 23505), et l'ordre des colonnes suit l'entité
+- ⚠️ les trois colonnes sont `NOT NULL` alors qu'aucun `@Column(nullable = false)` n'existe
+  dans le code : **Hibernate applique les `@NotBlank` de Bean Validation au DDL**. Le filet
+  « dupliqué » signalé dans « Couche API » a donc une conséquence sur le schéma
+- ⚠️ **`validate` ne vérifie pas les contraintes d'unicité**, seulement tables, colonnes et
+  types. `uk_books_isbn` pouvait donc disparaître de la migration sans qu'aucun démarrage
+  n'échoue — d'où le test qui interroge `pg_constraint` directement
 
 ## Travail restant (dans l'ordre)
 1. ✅ **Restreindre redirect URIs** (2026-08-24) — plus de `*` sur aucun client
@@ -289,7 +348,7 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
      vraie barrière est voulue, c'est le moment où les PR deviennent utiles
 
 ## Tests & outillage
-- 42 tests unitaires (Surefire) + 24 tests d'intégration (Failsafe, `*IT`), couverture
+- 42 tests unitaires (Surefire) + 27 tests d'intégration (Failsafe, `*IT`), couverture
   instructions **98,4 %** (mesuré le 2026-08-24, `mvn verify`, build complet ~1 min 46)
   → le bond 90,8 % → 98,4 % vient presque entièrement de `MainControllerTest` : ce
      contrôleur n'était couvert par rien du tout
@@ -308,6 +367,15 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
     **émet** bien les rôles dans `realm_access.roles` (et le composite ADMIN → USER), ce que
     les JWT forgés de `BookRbacIT` ne peuvent pas prouver : ils testent le code contre *notre
     idée* de ce que Keycloak produit
+  - `FlywaySchemaIT` — sur une base **vierge**, prouve que le schéma est monté par
+    `db/migration` et qu'il concorde avec les entités. C'est la situation d'un premier
+    déploiement, la seule qu'aucun test ne couvrait : la base de dev portait un schéma créé
+    par `ddl-auto: update` des mois plus tôt, donc rien ne distinguait « le schéma est
+    correct » de « le schéma était déjà là »
+    → ⚠️ **un vert de contrôle** y assert que `ddl-auto` vaut bien `validate`. Sans lui, la
+       classe resterait verte si Hibernate recréait le schéma lui-même, et la concordance
+       entités ↔ tables deviendrait tautologique. Même logique que les deux verts délibérés
+       de `BookRbacIT`
   - `BookRbacCucumberIT` — la matrice RBAC en Gherkin (`src/test/resources/features/`),
     6 scénarios issus d'une seule table d'exemples. La table RBAC ci-dessus cesse d'être une
     documentation qu'on espère à jour : ajouter une règle, c'est ajouter une ligne
@@ -428,7 +496,7 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
   | Fichier | Contenu |
   |---------|---------|
   | `application.yml`       | le commun : port, nom, springdoc, `app.openapi`, `logging.root` |
-  | `application-dev.yml`   | localhost:8081 / localhost:5433, `ddl-auto: update`, `show-sql`, TRACE security |
+  | `application-dev.yml`   | localhost:8081 / localhost:5433, `ddl-auto: validate`, `baseline-on-migrate`, `show-sql`, TRACE security |
   | `application-docker.yml`| noms de service `keycloak` / `postgres`, `issuer-uri` **et** `jwk-set-uri` dissociés |
   | `application-prod.yml`  | tout depuis l'environnement, `ddl-auto: validate`, springdoc coupé |
 
@@ -686,6 +754,9 @@ inverse retarderait le filet de sécurité sans aucune raison technique.
 - [x] **Dockeriser Spring Boot** (2026-08-27) — `Dockerfile` multi-stage, image 164 Mo
 - [x] **Régler config réseau Keycloak** (2026-08-27) — `docker-compose.yml` +
       `application-docker.yml`, validés depuis un clone neuf
+- [x] **Migrations Flyway** (2026-09-17) — ajouté à cette phase après coup : le profil
+      `prod` était en `ddl-auto: validate` sans rien pour créer le schéma, donc le
+      déploiement ne pouvait pas aboutir. Voir « Migrations Flyway »
 - [ ] Étendre le workflow au deploy
 - [ ] Déployer sur Azure (App Service ou Container Apps)
 
