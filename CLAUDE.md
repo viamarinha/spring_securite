@@ -62,6 +62,15 @@ https://claude.ai/code/artifact/70ddef98-4196-4298-b7c1-f1e7119f6138
 → elle réutilise le système visuel de `docs/token-keycloak.html` (tokens CSS, classes
    `.note piege/preuve/retenir`, `.tree`) : les deux fiches forment une collection
 
+📄 **`docs/projet.html` (2026-10-29)** — troisième fiche, « La carte du projet » : vue
+d'ensemble pour reprendre le projet après une pause. Les trois processus, le trajet d'une
+requête de `SecurityConfig` à PostgreSQL (sorties 401 / 403 / ProblemDetail), la carte du
+code, les endpoints, les profils, Flyway, ce que prouve chaque test, le cycle de livraison
+et les phases. Publiée sur https://claude.ai/artifact/MrDLxJz9k92a7nhScmXPnD
+→ ⚠️ même règle : mettre à jour **le fichier**, puis republier depuis ce chemin
+→ contrairement aux deux autres, elle contient un **état** (section 10, les phases) : elle se
+   périme à chaque case cochée. CLAUDE.md fait foi
+
 ✅ **Point bloquant du 2026-08-24 clos le 2026-08-25** — le mot de passe de `andriy` est
 `password`. L'explication n'est ni un changement ni une erreur de note : **l'environnement
 où ce mot de passe vivait n'existe plus**. Le projet a changé de machine (Linux Mint), et
