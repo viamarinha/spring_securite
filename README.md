@@ -5,7 +5,34 @@ qu'un *resource server* fait d'un JWT : le valider, en extraire des rôles, et r
 doit l'être. Keycloak émet les tokens, Spring Boot les vérifie, PostgreSQL persiste.
 
 **Java 21** · **Spring Boot 4** · **Spring Security** · **Keycloak 26** · **PostgreSQL 17**
-· **Testcontainers** · **Cucumber** · **OpenAPI** · **Docker** · **GitHub Actions**
+· **Flyway** · **Testcontainers** · **Cucumber** · **OpenAPI** · **Docker** · **GitHub Actions**
+
+> **In English** — A REST API secured with OAuth2/OIDC, built to explore what a *resource
+> server* really does with a JWT: verify its signature against Keycloak's JWKS, map realm
+> roles to Spring authorities, and enforce role-based access (401 vs 403). Swagger UI and
+> Postman obtain tokens through `authorization_code + PKCE`. The test suite proves each
+> claim against real infrastructure — Testcontainers PostgreSQL and Keycloak, RS256 tokens
+> signed by a published *and* an unpublished key, an RBAC matrix in Gherkin, and an OpenAPI
+> contract test that fails on drift. Schema managed by Flyway, CI on GitHub Actions, and
+> `docker compose up` runs the whole stack from a fresh clone with no secret to provide.
+
+---
+
+## En images
+
+**Swagger UI**, servi par l'application, avec le contrat OpenAPI versionné :
+
+![Swagger UI](docs/images/swagger-ui.png)
+
+**Authorize** ouvre un `authorization_code + PKCE` complet : la connexion se fait chez
+Keycloak, jamais dans l'application.
+
+![Page de connexion Keycloak](docs/images/keycloak-login.png)
+
+**marie** (rôle USER) tente un `DELETE` : **403**, avec `insufficient_scope` dans
+`WWW-Authenticate`. Son token est valide, mais son rôle ne suffit pas.
+
+![DELETE refusé en 403](docs/images/rbac-403.png)
 
 ---
 
@@ -128,6 +155,7 @@ src/main/java/com/viamarinha/security/
   mapper/      BookMapper (MapStruct)
 api/openapi.json          le contrat, versionné
 docker/keycloak/          le realm du compose, sans secret
+src/main/resources/db/migration/   le schéma, versionné par Flyway
 docs/                     journaux de chantier et fiches de référence
 ```
 
@@ -139,6 +167,16 @@ docs/                     journaux de chantier et fiches de référence
   Fait foi en cas de divergence.
 - **`docs/token-keycloak.html`** — fiche de référence sur les tokens, Keycloak et PKCE :
   anatomie d'un JWT, validation, 401 vs 403, d'où vient la page de login.
+- **`docs/docker.html`** — les mécanismes de la dockerisation : couches d'image, réseau
+  compose, le piège de l'`iss` et la dissociation `issuer-uri` / `jwk-set-uri`.
+- **`docs/projet.html`** — la carte du projet : trajet d'une requête, carte du code, ce que
+  prouve chaque test.
 - **`docs/plan-testcontainers.md`** et **`docs/plan-docker.md`** — journaux de chantier. Ils
   gardent le rationnel des options écartées et les affirmations que chaque chantier a
   lui-même démenties en cours de route.
+
+---
+
+## Licence
+
+MIT — voir [`LICENSE`](LICENSE).
