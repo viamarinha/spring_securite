@@ -13,10 +13,9 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 ## Chantier en cours
 🌐 **Préparation de la publication — 2026-12-10.** LICENSE MIT, résumé anglais et captures
 (`docs/images/`) dans le README, historique nettoyé (voir « Points d'attention critiques »),
-dépôt recréé sur GitHub. Avant de le passer en public, restent deux défauts visibles au premier
-clic : la fenêtre *Authorize* de Swagger liste une dizaine de flows (tirés de la découverte
-OIDC, dont `password` et `client_credentials`), et le spec ne documente ni 401, ni 403, ni 404
-(le 403 apparaît « Undocumented »).
+dépôt recréé sur GitHub. Les deux défauts visibles au premier clic sont corrigés (branche
+`fix/openapi-contrat`, voir « OpenAPI / Swagger UI ») : fenêtre *Authorize* réduite au seul
+flow PKCE, et codes de réponse réels dans le contrat. Reste à passer le dépôt en public.
 
 ✅ **Migrations Flyway — terminées le 2026-09-17** (branche `feat/flyway`). Le schéma passe
 d'Hibernate à `db/migration`, `ddl-auto: validate` partout. Débloque le déploiement Azure,
@@ -499,6 +498,22 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
 - ⚠️ `@Configuration` sur `OpenApiConfig` n'est **pas** décoratif : springdoc récupère la
   définition via `getBeansWithAnnotation`. Sur une classe qui n'est pas un bean, elle serait
   ignorée sans le moindre avertissement
+- ⚠️ **Schéma de sécurité en `OAUTH2`, et non `OPENIDCONNECT`** (2026-12-10). En
+  `OPENIDCONNECT`, Swagger UI affichait **tous** les flows annoncés par la découverte de
+  Keycloak — une dizaine, dont `password` et `client_credentials`, que le client `swagger-ui`
+  refuse. `OAUTH2` n'en déclare qu'un, `authorizationCode`. Le prix : les URL `/auth` et
+  `/token` suivent la convention de chemins de Keycloak, mais restent **dérivées** de
+  `app.openapi.oidc-issuer-uri`
+- ✅ **Réponses réelles documentées** (2026-12-10). Sans annotation, springdoc annonçait 200
+  partout — y compris pour `POST` (en réalité **201**) et `DELETE` (**204**). Le client TS
+  généré aurait hérité de ces codes faux. Désormais : `@ApiResponse` par opération, 400 / 404 /
+  409 en `application/problem+json` avec le schéma `ProblemDetail`
+  → ⚠️ **401 et 403 sont documentés SANS corps**, par des réponses réutilisables
+     (`components.responses.Unauthorized` / `Forbidden`, déclarées dans `OpenApiConfig`) : ils
+     viennent de Spring Security, pas de `GlobalExceptionHandler`, et partent vides avec le
+     seul en-tête `WWW-Authenticate`. Les décrire en `ProblemDetail` serait faux
+  → 401/403 au niveau de la **classe** `BookController` (toute route exige au moins USER) ;
+     `/api/profile` et `/api/hello` n'ont que 401 (authentifié, aucun rôle requis)
 - `/public/ping` porte `@SecurityRequirements` (vide) pour **retirer** l'exigence globale :
   le spec le présente donc en `security: []`, cohérent avec son `permitAll`
 - ⚠️ `/swagger-ui/**` et `/v3/api-docs/**` sont en `permitAll` dans `SecurityConfig`. Sans
