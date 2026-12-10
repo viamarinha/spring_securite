@@ -21,6 +21,10 @@ on:
     # Ce projet est très documenté : un push qui ne touche QUE de la doc ne mérite pas
     # 5 minutes de runner. paths-ignore ne saute le run que si *tous* les fichiers modifiés
     # correspondent — un commit mêlant code et doc déclenche donc bien la CI.
+    # ⚠️ Revers constaté le 2026-12-10, sur le dépôt recréé après réécriture de l'historique :
+    # les premiers pushes ne portaient que de la doc, donc AUCUN run, et l'onglet Actions est
+    # resté vide — ce qui ressemblait à des Actions désactivées. Un dépôt sans run ne prouve
+    # pas que la CI est verte : vérifier qu'un run existe, pas seulement qu'aucun n'échoue.
     paths-ignore:
       - '**.md'
       - 'docs/**'
