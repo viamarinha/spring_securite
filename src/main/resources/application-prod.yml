@@ -13,11 +13,18 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+  # ⚠️ Volontairement PAS de `baseline-on-migrate` ici, contrairement à dev et docker : en
+  # prod, un schéma non vide sans historique Flyway est une anomalie et doit faire échouer
+  # le démarrage. Baseliner une base inconnue reviendrait à déclarer conforme un schéma que
+  # personne n'a vérifié.
+  flyway:
+    enabled: true
+
   jpa:
     hibernate:
       # ⚠️ `validate` et non `update` : en prod le schéma n'est jamais modifié au démarrage.
-      # L'application refuse de démarrer si les entités et les tables divergent, ce qui est
-      # le comportement voulu tant qu'aucun outil de migration n'est en place.
+      # Il est créé par Flyway (db/migration), et Hibernate se borne à vérifier que les
+      # entités lui correspondent. L'application refuse de démarrer s'ils divergent.
       ddl-auto: validate
     show-sql: false
 

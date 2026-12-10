@@ -1171,8 +1171,10 @@
 
         <p>Le compose doit lancer PostgreSQL, Keycloak et l'application. L'ordre n'est pas
           indifférent : <strong>Keycloak met une vingtaine de secondes à répondre</strong>, et
-          l'application a besoin de la base dès son démarrage, <code>ddl-auto: update</code>
-          devant générer le schéma.</p>
+          l'application a besoin de la base dès son démarrage, Flyway devant y appliquer les
+          migrations de <code>db/migration</code>. <em>(Au moment de la dockerisation c'était
+          <code>ddl-auto: update</code> ; le schéma est passé à Flyway le 2026-09-17, sans rien
+          changer à l'ordre de démarrage.)</em></p>
 
         <div class="note piege">
           <span class="label">depends_on ne fait pas ce qu'on croit</span>

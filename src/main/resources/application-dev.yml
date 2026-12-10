@@ -15,10 +15,23 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+  # Flyway tient le schéma, y compris en dev : une migration qui ne serait jouée qu'en prod
+  # ne serait jamais testée avant le déploiement.
+  flyway:
+    # ⚠️ La base de dev existe depuis avant Flyway : elle porte déjà `books`, mais aucune
+    # table `flyway_schema_history`. Sans cette clé, Flyway refuse de démarrer sur un schéma
+    # non vide qu'il n'a pas créé lui-même. Avec elle, il pose une baseline en version 1 et
+    # n'applique donc pas V1 par-dessus une table déjà là. Sur une base vierge la clé est
+    # sans effet : le schéma étant vide, V1 est appliquée normalement.
+    baseline-on-migrate: true
+
   jpa:
     hibernate:
-      # Hibernate génère le schéma : pas de migration Flyway/Liquibase sur ce projet.
-      ddl-auto: update
+      # ⚠️ `validate` et non plus `update` : la source de vérité du schéma est désormais
+      # db/migration, plus l'entité Java. Hibernate ne crée ni ne modifie plus rien — il
+      # vérifie, au démarrage, que les entités et les tables concordent. C'est ce qui rend
+      # visible une migration oubliée après un changement d'entité.
+      ddl-auto: validate
     show-sql: true
 
 logging:

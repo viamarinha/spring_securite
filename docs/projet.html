@@ -1,0 +1,1247 @@
+<title>La carte du projet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+
+<style>
+  :root {
+    --paper:      #EEF0F4;
+    --surface:    #FFFFFF;
+    --surface-2:  #E5E8EE;
+    --ink:        #131820;
+    --ink-2:      #515C6B;
+    --ink-3:      #7C8797;
+    --rule:       #D2D8E1;
+    --rule-soft:  #E1E5EC;
+    --encre:      #27409A;
+    --encre-soft: #E3E7F6;
+    --cachet:     #A82F27;
+    --cachet-soft:#F6E4E2;
+    --vert:       #1F6B4A;
+    --vert-soft:  #DFEDE6;
+    --ambre:      #8C5D0B;
+    --ambre-soft: #F5EAD6;
+
+    --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --f-body:    "Source Serif 4", Georgia, "Times New Roman", serif;
+    --f-mono:    "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+    --measure: 68ch;
+    --wide: 61rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:      #0E1216;
+      --surface:    #161B21;
+      --surface-2:  #1D242C;
+      --ink:        #E6EAF0;
+      --ink-2:      #A0AAB8;
+      --ink-3:      #78838F;
+      --rule:       #29313A;
+      --rule-soft:  #1F262E;
+      --encre:      #93A7F2;
+      --encre-soft: #1A2340;
+      --cachet:     #EA7C72;
+      --cachet-soft:#301A18;
+      --vert:       #63C193;
+      --vert-soft:  #14291F;
+      --ambre:      #D9A441;
+      --ambre-soft: #2B2214;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:      #0E1216;
+    --surface:    #161B21;
+    --surface-2:  #1D242C;
+    --ink:        #E6EAF0;
+    --ink-2:      #A0AAB8;
+    --ink-3:      #78838F;
+    --rule:       #29313A;
+    --rule-soft:  #1F262E;
+    --encre:      #93A7F2;
+    --encre-soft: #1A2340;
+    --cachet:     #EA7C72;
+    --cachet-soft:#301A18;
+    --vert:       #63C193;
+    --vert-soft:  #14291F;
+    --ambre:      #D9A441;
+    --ambre-soft: #2B2214;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 17px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--encre); color: var(--surface); }
+
+  a { color: var(--encre); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:focus-visible, .toc a:focus-visible {
+    outline: 2px solid var(--encre);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* ---------- ossature ---------- */
+
+  .page {
+    max-width: var(--wide);
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  .layout { display: block; }
+
+  @media (min-width: 1120px) {
+    .page { max-width: 78rem; }
+    .layout {
+      display: grid;
+      grid-template-columns: 13rem minmax(0, 1fr);
+      gap: 4rem;
+      align-items: start;
+    }
+    .layout > .col { margin-inline: 0; }
+  }
+
+  .col { min-width: 0; max-width: var(--measure); margin-inline: auto; }
+  .col > * { margin-inline: 0; }
+
+  /* ---------- en-tête ---------- */
+
+  header.masthead {
+    border-bottom: 1px solid var(--rule);
+    padding: 3.5rem 0 2.25rem;
+    margin-bottom: 3rem;
+  }
+
+  .eyebrow {
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 1.1rem;
+  }
+
+  h1 {
+    font-family: var(--f-display);
+    font-weight: 800;
+    font-size: clamp(2.4rem, 6vw, 3.9rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    margin: 0 0 1.1rem;
+  }
+
+  .dek {
+    font-size: 1.16rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 46ch;
+    margin: 0 0 1.8rem;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  .meta b { color: var(--ink-2); font-weight: 500; }
+
+  /* ---------- sommaire ---------- */
+
+  .toc { display: none; }
+
+  @media (min-width: 1120px) {
+    .toc {
+      display: block;
+      position: sticky;
+      top: 2.5rem;
+      font-family: var(--f-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+    .toc p {
+      margin: 0 0 0.9rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      font-size: 0.688rem;
+    }
+    .toc ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      border-left: 1px solid var(--rule);
+    }
+    .toc a {
+      display: block;
+      padding: 0.15rem 0 0.15rem 0.85rem;
+      margin-left: -1px;
+      border-left: 2px solid transparent;
+      color: var(--ink-2);
+      text-decoration: none;
+    }
+    .toc a:hover { color: var(--ink); }
+    .toc a[aria-current="true"] {
+      color: var(--encre);
+      border-left-color: var(--encre);
+      font-weight: 500;
+    }
+    .toc .num { color: var(--ink-3); margin-right: 0.4rem; }
+  }
+
+  /* ---------- sections ---------- */
+
+  section { margin-bottom: 4.5rem; scroll-margin-top: 2rem; }
+
+  h2 {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 1.72rem;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    margin: 0 0 1.4rem;
+    padding-top: 1.2rem;
+    border-top: 2px solid var(--ink);
+  }
+  h2 .num {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--encre);
+    margin-bottom: 0.5rem;
+  }
+
+  h3 {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 1.06rem;
+    letter-spacing: -0.005em;
+    margin: 2.6rem 0 0.9rem;
+    text-wrap: balance;
+  }
+
+  p { margin: 0 0 1.15rem; }
+  p:last-child { margin-bottom: 0; }
+
+  strong { font-weight: 600; }
+  em { font-style: italic; color: var(--ink-2); }
+
+  code {
+    font-family: var(--f-mono);
+    font-size: 0.855em;
+    background: var(--surface-2);
+    padding: 0.1em 0.34em;
+    border-radius: 3px;
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  ul.plain {
+    list-style: none;
+    margin: 0 0 1.3rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  ul.plain > li {
+    padding-left: 1.5rem;
+    position: relative;
+  }
+  ul.plain > li::before {
+    content: "";
+    position: absolute;
+    left: 0.15rem;
+    top: 0.68em;
+    width: 0.5rem;
+    height: 1px;
+    background: var(--encre);
+  }
+
+  /* ---------- blocs sortants ---------- */
+
+  .bleed { max-width: none; }
+  @media (min-width: 1120px) {
+    .bleed { width: min(58rem, calc(100vw - 20rem)); }
+  }
+
+  figure {
+    margin: 2.2rem 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    color: var(--ink-2);
+  }
+  .figframe {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.6rem 1.4rem 1.2rem;
+    overflow-x: auto;
+  }
+  .figframe > svg { min-width: 30rem; }
+  figcaption {
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--ink-3);
+    margin-top: 0.9rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--rule);
+  }
+
+  /* ---------- notes ---------- */
+
+  .note {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--ink-3);
+    border-radius: 3px;
+    padding: 1.1rem 1.25rem;
+    margin: 1.8rem 0;
+    font-size: 0.95rem;
+  }
+  .note .label {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.656rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    color: var(--ink-3);
+  }
+  .note p:last-child { margin-bottom: 0; }
+  .note.piege       { border-left-color: var(--ambre); background: var(--ambre-soft); }
+  .note.piege .label{ color: var(--ambre); }
+  .note.preuve      { border-left-color: var(--vert); background: var(--vert-soft); }
+  .note.preuve .label{ color: var(--vert); }
+  .note.retenir     { border-left-color: var(--encre); background: var(--encre-soft); }
+  .note.retenir .label{ color: var(--encre); }
+
+  /* ---------- tableaux ---------- */
+
+  .tablewrap { overflow-x: auto; margin: 1.8rem 0; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 26rem;
+    font-size: 0.9rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.62rem 0.9rem 0.62rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--f-mono);
+    font-size: 0.688rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  td code { background: none; padding: 0; color: var(--encre); }
+  tr:last-child td { border-bottom: none; }
+  .num-cell { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+
+  .code-401 { color: var(--ambre); }
+  .code-403 { color: var(--cachet); }
+  .code-200, .code-404 { color: var(--vert); }
+  .code-404 { color: var(--ink-2); }
+
+  pre {
+    font-family: var(--f-mono);
+    font-size: 0.8rem;
+    line-height: 1.65;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.1rem 1.2rem;
+    overflow-x: auto;
+    margin: 1.6rem 0;
+    color: var(--ink);
+  }
+  pre .c { color: var(--ink-3); }
+  pre .k { color: var(--encre); }
+
+  /* ---------- arbre du realm ---------- */
+
+  .tree {
+    font-family: var(--f-mono);
+    font-size: 0.83rem;
+    line-height: 1.85;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.3rem 1.4rem;
+    margin: 1.8rem 0;
+    overflow-x: auto;
+  }
+  .tree .lvl { color: var(--ink-3); }
+  .tree .realm { color: var(--encre); font-weight: 600; }
+  .tree .master { color: var(--ink-3); }
+  .tree .desc { color: var(--ink-2); }
+
+  /* ---------- récapitulatif ---------- */
+
+  .recap {
+    display: grid;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 1.8rem 0 0;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 720px) {
+    .recap { grid-template-columns: 1fr 1fr; }
+  }
+  .recap div {
+    background: var(--surface);
+    padding: 1.1rem 1.25rem;
+  }
+  .recap b {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--encre);
+    margin-bottom: 0.4rem;
+  }
+  .recap span { font-size: 0.93rem; line-height: 1.5; color: var(--ink-2); }
+
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    line-height: 1.7;
+  }
+
+
+  /* Les schemas heritent des tokens : un attribut de presentation cede toujours
+     devant une regle CSS, donc les hex litteraux du SVG sont remappes ici. */
+  figure svg [stroke="#27409A"] { stroke: var(--encre); }
+  figure svg [fill="#27409A"]   { fill:   var(--encre); }
+  figure svg [stroke="#A82F27"] { stroke: var(--cachet); }
+  figure svg [fill="#A82F27"]   { fill:   var(--cachet); }
+  figure svg [stroke="#1F6B4A"] { stroke: var(--vert); }
+  figure svg [fill="#1F6B4A"]   { fill:   var(--vert); }
+
+  .refus { color: var(--cachet); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+  html { scroll-behavior: smooth; }
+
+  /* ---------- trois définitions ---------- */
+
+  .trio {
+    display: grid;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 1.8rem 0;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 680px) { .trio { grid-template-columns: repeat(3, 1fr); } }
+  .trio > div { background: var(--surface); padding: 1.05rem 1.15rem; }
+  .trio b {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--encre);
+    margin-bottom: 0.45rem;
+  }
+  .trio span { display: block; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
+  .trio em { color: var(--ink); font-style: normal; font-weight: 600; }
+
+  /* ---------- barres des couches du jar ---------- */
+
+  .bars {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.3rem 1.4rem;
+    margin: 1.8rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+  }
+  .bars .row { display: grid; gap: 0.35rem; }
+  .bars .lab {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--f-mono);
+    font-size: 0.73rem;
+    color: var(--ink-2);
+  }
+  .bars .lab b { font-weight: 500; color: var(--ink); }
+  .bars .lab span { color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bars .track { height: 0.62rem; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+  .bars .fill { display: block; height: 100%; background: var(--encre); border-radius: 2px; }
+  .bars .row.hot .fill { background: var(--cachet); }
+  .bars .row.hot .lab b { color: var(--cachet); }
+  .bars .foot {
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: var(--ink-3);
+    border-top: 1px solid var(--rule-soft);
+    padding-top: 0.9rem;
+    margin: 0;
+  }
+
+  /* ---------- deux raisonnements côte à côte ---------- */
+
+  .two {
+    display: grid;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 1.8rem 0;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 680px) { .two { grid-template-columns: 1fr 1fr; } }
+  .two > div { background: var(--surface); padding: 1.15rem 1.25rem; }
+  .two b {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 0.55rem;
+  }
+  .two .ko b { color: var(--cachet); }
+  .two .ok b { color: var(--vert); }
+  .two p { font-size: 0.92rem; line-height: 1.5; color: var(--ink-2); }
+  .two code { font-size: 0.82em; }
+
+  .note.refus       { border-left-color: var(--cachet); background: var(--cachet-soft); }
+  .note.refus .label{ color: var(--cachet); }
+
+  /* ---------- propre à la fiche « carte du projet » ---------- */
+
+  .page {
+    padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+  }
+
+  /* Schémas : chaque couleur passe par une classe, donc par les tokens des deux thèmes. */
+  .d-box  { fill: var(--surface);     stroke: var(--rule);   stroke-width: 1.2; }
+  .d-sec  { fill: var(--encre-soft);  stroke: var(--encre);  stroke-width: 1.2; }
+  .d-db   { fill: var(--vert-soft);   stroke: var(--vert);   stroke-width: 1.2; }
+  .d-401  { fill: var(--ambre-soft);  stroke: var(--ambre);  stroke-width: 1.2; }
+  .d-403  { fill: var(--cachet-soft); stroke: var(--cachet); stroke-width: 1.2; }
+  .d-err  { fill: var(--surface-2);   stroke: var(--ink-3);  stroke-width: 1.2; }
+  .d-t    { fill: var(--ink);   font-family: var(--f-display); font-weight: 700; font-size: 13.5px; }
+  .d-s    { fill: var(--ink-2); font-family: var(--f-mono); font-size: 11px; }
+  .d-l    { fill: var(--ink-3); font-family: var(--f-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; }
+  .d-k    { fill: var(--encre); font-family: var(--f-mono); font-size: 11px; font-weight: 500; }
+  .d-t.amb { fill: var(--ambre); }  .d-t.cac { fill: var(--cachet); }  .d-t.vrt { fill: var(--vert); }
+  .d-line { stroke: var(--ink-3); stroke-width: 1.4; fill: none; }
+  .d-line.enc { stroke: var(--encre); }
+  .d-line.amb { stroke: var(--ambre); }
+  .d-line.cac { stroke: var(--cachet); }
+  .d-line.vrt { stroke: var(--vert); }
+  .d-line.dash { stroke-dasharray: 5 4; }
+  .d-brace { stroke: var(--rule); stroke-width: 2; fill: none; }
+  .ah     { fill: var(--ink-3); }
+  .ah.enc { fill: var(--encre); }
+  .ah.amb { fill: var(--ambre); }
+  .ah.cac { fill: var(--cachet); }
+  .ah.vrt { fill: var(--vert); }
+
+  /* état des phases */
+  .chip {
+    display: inline-block;
+    font-family: var(--f-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.12rem 0.5rem;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .chip.ok   { color: var(--vert);  background: var(--vert-soft); }
+  .chip.wip  { color: var(--encre); background: var(--encre-soft); }
+  .chip.todo { color: var(--ink-3); background: var(--surface-2); }
+</style>
+
+<div class="page">
+
+  <header class="masthead">
+    <p class="eyebrow">Projet springsecurity · Vue d'ensemble · Remise en route</p>
+    <h1>La carte du projet</h1>
+    <p class="dek">Ce que fait le projet, les trois processus qui tournent, le chemin qu'une
+      requête parcourt dans ton code, et ce qui reste à faire. À relire après une pause.</p>
+    <div class="meta">
+      <span><b>État au</b> 29 octobre 2026</span>
+      <span><b>Phase</b> 2 · CI, Docker, Azure</span>
+      <span><b>Branche</b> feat/flyway</span>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <nav class="toc" aria-label="Sommaire">
+      <p>Sommaire</p>
+      <ol>
+        <li><a href="#s1"><span class="num">1</span>Le projet</a></li>
+        <li><a href="#s2"><span class="num">2</span>Les processus</a></li>
+        <li><a href="#s3"><span class="num">3</span>Une requête</a></li>
+        <li><a href="#s4"><span class="num">4</span>Le code</a></li>
+        <li><a href="#s5"><span class="num">5</span>Les endpoints</a></li>
+        <li><a href="#s6"><span class="num">6</span>Les profils</a></li>
+        <li><a href="#s7"><span class="num">7</span>Le schéma</a></li>
+        <li><a href="#s8"><span class="num">8</span>Les tests</a></li>
+        <li><a href="#s9"><span class="num">9</span>Au quotidien</a></li>
+        <li><a href="#s10"><span class="num">10</span>La suite</a></li>
+        <li><a href="#recap"><span class="num">§</span>En bref</a></li>
+      </ol>
+    </nav>
+
+    <div class="col">
+
+      <!-- ================================================================= -->
+      <section id="s1">
+        <h2><span class="num">01 · Le projet</span>Une API de livres, et tout ce qu'il faut autour</h2>
+
+        <p>Le projet expose une <strong>API REST de gestion de livres</strong> : lister, créer,
+          lire, modifier, supprimer. Le métier est volontairement simple, un CRUD et une seule
+          table. Tout l'intérêt est ailleurs : la sécurité OAuth2 avec Keycloak, des tests qui
+          prouvent quelque chose, la conteneurisation, la CI, et bientôt le déploiement sur
+          Azure.</p>
+
+        <p>Il sert deux buts à la fois : apprendre le backend moderne, et pouvoir être
+          <strong>montré</strong> à quelqu'un, dépôt GitHub à l'appui.</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Brique</th><th>Rôle dans le projet</th></tr></thead>
+            <tbody>
+              <tr><td><code>Java 21</code> · <code>Spring Boot 4</code> · <code>Maven</code></td><td>le langage, le framework, la construction</td></tr>
+              <tr><td><code>Spring Security</code></td><td>valide les tokens et applique les règles d'accès</td></tr>
+              <tr><td><code>Keycloak 26</code></td><td>le serveur d'identité : utilisateurs, rôles, émission des tokens</td></tr>
+              <tr><td><code>PostgreSQL 17</code></td><td>la base de données</td></tr>
+              <tr><td><code>Spring Data JPA</code> · <code>Hibernate</code></td><td>l'accès à la base, sans SQL écrit à la main</td></tr>
+              <tr><td><code>Flyway</code></td><td>crée et fait évoluer le schéma de la base</td></tr>
+              <tr><td><code>MapStruct</code> · <code>Lombok</code></td><td>génèrent du code à la compilation : les conversions DTO ↔ entité, les getters</td></tr>
+              <tr><td><code>springdoc</code></td><td>produit le contrat OpenAPI et sert Swagger UI</td></tr>
+              <tr><td><code>Testcontainers</code> · <code>Cucumber</code></td><td>des vrais Postgres et Keycloak dans les tests, des règles écrites en français</td></tr>
+              <tr><td><code>Docker</code> · <code>GitHub Actions</code></td><td>tout lancer d'une commande, tester à chaque push</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s2">
+        <h2><span class="num">02 · Les processus</span>Trois programmes qui se parlent</h2>
+
+        <p>Quand le projet tourne, il y a trois processus distincts, et chacun a un seul
+          métier. La confusion la plus fréquente est de croire que Spring vérifie les mots de
+          passe. Il ne voit <strong>jamais</strong> un mot de passe : c'est le travail de
+          Keycloak.</p>
+
+        <figure class="bleed">
+          <div class="figframe">
+            <svg viewBox="0 0 740 300" role="img" aria-labelledby="figproc">
+              <title id="figproc">Le navigateur obtient un token auprès de Keycloak, puis appelle Spring Boot avec ce token ; Spring lit les clés publiques de Keycloak et interroge PostgreSQL</title>
+              <defs>
+                <marker id="m-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+                <marker id="m-enc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah enc" d="M0,0 L10,5 L0,10 z"/></marker>
+                <marker id="m-vrt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah vrt" d="M0,0 L10,5 L0,10 z"/></marker>
+              </defs>
+
+              <!-- boîtes -->
+              <rect class="d-box" x="20"  y="20"  width="220" height="76" rx="4"/>
+              <text class="d-t" x="36" y="50">Navigateur</text>
+              <text class="d-s" x="36" y="72">Swagger UI · Postman</text>
+
+              <rect class="d-sec" x="500" y="20"  width="220" height="76" rx="4"/>
+              <text class="d-t" x="516" y="50">Keycloak</text>
+              <text class="d-s" x="516" y="72">:8081 · realm demo-bank</text>
+
+              <rect class="d-box" x="20"  y="214" width="220" height="76" rx="4"/>
+              <text class="d-t" x="36" y="244">Spring Boot (ton code)</text>
+              <text class="d-s" x="36" y="266">:8080 · resource server</text>
+
+              <rect class="d-db"  x="500" y="214" width="220" height="76" rx="4"/>
+              <text class="d-t" x="516" y="244">PostgreSQL</text>
+              <text class="d-s" x="516" y="266">:5433 · base demo_db</text>
+
+              <!-- 1 et 2 : login puis token -->
+              <line class="d-line enc" x1="240" y1="46" x2="498" y2="46" marker-end="url(#m-enc)"/>
+              <text class="d-k" x="370" y="38" text-anchor="middle">1 · se connecter (login + PKCE)</text>
+              <line class="d-line enc" x1="500" y1="72" x2="242" y2="72" marker-end="url(#m-enc)"/>
+              <text class="d-k" x="370" y="90" text-anchor="middle">2 · reçoit un token JWT signé</text>
+
+              <!-- 3 : appel de l'API -->
+              <line class="d-line" x1="130" y1="96" x2="130" y2="212" marker-end="url(#m-ink)"/>
+              <text class="d-k" x="142" y="150">3 · Authorization:</text>
+              <text class="d-k" x="142" y="165">Bearer &lt;token&gt;</text>
+
+              <!-- 4 : SQL -->
+              <line class="d-line vrt" x1="240" y1="252" x2="498" y2="252" marker-end="url(#m-vrt)"/>
+              <text class="d-k" x="370" y="244" text-anchor="middle">4 · SQL, via JPA</text>
+
+              <!-- clés publiques -->
+              <line class="d-line dash" x1="520" y1="96" x2="222" y2="212" marker-end="url(#m-ink)"/>
+              <text class="d-s" x="470" y="140">clés publiques (JWKS),</text>
+              <text class="d-s" x="470" y="155">lues puis gardées en cache</text>
+            </svg>
+          </div>
+          <figcaption>Les étapes 1 et 2 ont lieu une fois par session. L'étape 3 se répète à
+            chaque appel. La flèche pointillée n'est pas un appel par requête : Spring lit les
+            clés publiques de Keycloak et vérifie ensuite chaque signature seul.</figcaption>
+        </figure>
+
+        <div class="trio">
+          <div>
+            <b>Keycloak</b>
+            <span>Connaît les utilisateurs <em>andriy</em> (ADMIN) et <em>marie</em> (USER).
+              Vérifie le mot de passe et <em>signe</em> le token avec sa clé privée.</span>
+          </div>
+          <div>
+            <b>Spring Boot</b>
+            <span>Vérifie la signature avec la clé <em>publique</em>, lit les rôles dans le
+              token, décide. C'est le rôle de <em>resource server</em>.</span>
+          </div>
+          <div>
+            <b>PostgreSQL</b>
+            <span>Stocke les livres dans une table <em>books</em>. Ne sait rien des
+              utilisateurs ni des tokens.</span>
+          </div>
+        </div>
+
+        <div class="note retenir">
+          <span class="label">Pour aller plus loin</span>
+          <p>Ce qu'il y a dans un token, pourquoi PKCE existe, comment la page de login
+            apparaît : tout est dans la première fiche, « Anatomie d'un laissez-passer »
+            (<code>docs/token-keycloak.html</code>).</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s3">
+        <h2><span class="num">03 · Une requête</span>Par où ça entre, et où ça peut s'arrêter</h2>
+
+        <p>Le point d'entrée Java est <code>SpringsecurityApplication.java</code>, mais il ne
+          fait que démarrer Spring. La vraie porte d'entrée d'une requête HTTP, c'est
+          <strong>la chaîne de filtres de Spring Security</strong>, déclarée dans
+          <code>SecurityConfig.java</code>. Elle s'exécute avant que le moindre contrôleur ne
+          soit appelé.</p>
+
+        <p>Suivons un <code>DELETE /api/books/1</code> qui porte un token.</p>
+
+        <figure class="bleed">
+          <div class="figframe">
+            <svg viewBox="0 0 740 600" role="img" aria-labelledby="figreq">
+              <title id="figreq">Le trajet d'une requête : validation du JWT, conversion des rôles, règles d'accès, puis contrôleur, mapper, service, repository et PostgreSQL, avec les sorties 401, 403 et ProblemDetail</title>
+              <defs>
+                <marker id="r-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+                <marker id="r-amb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah amb" d="M0,0 L10,5 L0,10 z"/></marker>
+                <marker id="r-cac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah cac" d="M0,0 L10,5 L0,10 z"/></marker>
+              </defs>
+
+              <!-- entrée -->
+              <text class="d-k" x="290" y="14" text-anchor="middle">DELETE /api/books/1 · Bearer &lt;token&gt;</text>
+              <line class="d-line" x1="290" y1="20" x2="290" y2="38" marker-end="url(#r-ink)"/>
+
+              <!-- accolades de gauche -->
+              <line class="d-brace" x1="126" y1="40" x2="126" y2="230"/>
+              <text class="d-l" x="116" y="128" text-anchor="end">SPRING</text>
+              <text class="d-l" x="116" y="143" text-anchor="end">SECURITY</text>
+              <text class="d-s" x="116" y="160" text-anchor="end">avant ton code</text>
+
+              <line class="d-brace" x1="126" y1="250" x2="126" y2="510"/>
+              <text class="d-l" x="116" y="375" text-anchor="end">TON CODE</text>
+              <text class="d-s" x="116" y="392" text-anchor="end">src/main/java</text>
+
+              <line class="d-brace" x1="126" y1="530" x2="126" y2="580"/>
+              <text class="d-l" x="116" y="559" text-anchor="end">LA BASE</text>
+
+              <!-- 0 : JWT -->
+              <rect class="d-sec" x="140" y="40" width="300" height="50" rx="4"/>
+              <text class="d-t" x="152" y="61">Validation du JWT</text>
+              <text class="d-s" x="152" y="79">signature · iss · exp</text>
+              <line class="d-line" x1="290" y1="90" x2="290" y2="108" marker-end="url(#r-ink)"/>
+
+              <!-- 1 : rôles -->
+              <rect class="d-sec" x="140" y="110" width="300" height="50" rx="4"/>
+              <text class="d-t" x="152" y="131">Rôles du token → ROLE_*</text>
+              <text class="d-s" x="152" y="149">KeycloakRealmRoleConverter</text>
+              <line class="d-line" x1="290" y1="160" x2="290" y2="178" marker-end="url(#r-ink)"/>
+
+              <!-- 2 : règles -->
+              <rect class="d-sec" x="140" y="180" width="300" height="50" rx="4"/>
+              <text class="d-t" x="152" y="201">Règles d'accès</text>
+              <text class="d-s" x="152" y="219">SecurityConfig · DELETE → ADMIN</text>
+              <line class="d-line" x1="290" y1="230" x2="290" y2="248" marker-end="url(#r-ink)"/>
+
+              <!-- 3 : contrôleur -->
+              <rect class="d-box" x="140" y="250" width="300" height="50" rx="4"/>
+              <text class="d-t" x="152" y="271">BookController</text>
+              <text class="d-s" x="152" y="289">reçoit un BookRequest · @Valid</text>
+              <line class="d-line" x1="290" y1="300" x2="290" y2="318" marker-end="url(#r-ink)"/>
+
+              <!-- 4 : mapper -->
+              <rect class="d-box" x="140" y="320" width="300" height="50" rx="4"/>
+              <text class="d-t" x="152" y="341">BookMapper</text>
+              <text class="d-s" x="152" y="359">DTO ↔ entité · généré par MapStruct</text>
+              <line class="d-line" x1="290" y1="370" x2="290" y2="388" marker-end="url(#r-ink)"/>
+
+              <!-- 5 : service -->
+              <rect class="d-box" x="140" y="390" width="300" height="50" rx="4"/>
+              <text class="d-t" x="152" y="411">BookServiceImpl</text>
+              <text class="d-s" x="152" y="429">logique métier · lève les exceptions</text>
+              <line class="d-line" x1="290" y1="440" x2="290" y2="458" marker-end="url(#r-ink)"/>
+
+              <!-- 6 : repository -->
+              <rect class="d-box" x="140" y="460" width="300" height="50" rx="4"/>
+              <text class="d-t" x="152" y="481">BookRepository</text>
+              <text class="d-s" x="152" y="499">Spring Data JPA · aucun SQL écrit</text>
+              <line class="d-line vrt" x1="290" y1="510" x2="290" y2="528" marker-end="url(#r-ink)"/>
+
+              <!-- 7 : base -->
+              <rect class="d-db" x="140" y="530" width="300" height="50" rx="4"/>
+              <text class="d-t" x="152" y="551">PostgreSQL · table books</text>
+              <text class="d-s" x="152" y="569">schéma créé par Flyway</text>
+
+              <!-- sorties -->
+              <line class="d-line amb" x1="440" y1="65" x2="508" y2="65" marker-end="url(#r-amb)"/>
+              <rect class="d-401" x="510" y="40" width="210" height="50" rx="4"/>
+              <text class="d-t amb" x="522" y="61">401 · qui es-tu ?</text>
+              <text class="d-s" x="522" y="79">pas de token, ou invalide</text>
+
+              <line class="d-line cac" x1="440" y1="205" x2="508" y2="205" marker-end="url(#r-cac)"/>
+              <rect class="d-403" x="510" y="180" width="210" height="50" rx="4"/>
+              <text class="d-t cac" x="522" y="201">403 · pas le droit</text>
+              <text class="d-s" x="522" y="219">token valide, rôle insuffisant</text>
+
+              <line class="d-line" x1="440" y1="275" x2="508" y2="275" marker-end="url(#r-ink)"/>
+              <rect class="d-err" x="510" y="250" width="210" height="50" rx="4"/>
+              <text class="d-t" x="522" y="271">400 · 404 · 409</text>
+              <text class="d-s" x="522" y="289">GlobalExceptionHandler</text>
+              <line class="d-line dash" x1="615" y1="300" x2="615" y2="415"/>
+              <line class="d-line dash" x1="615" y1="415" x2="442" y2="415" marker-end="url(#r-ink)"/>
+              <text class="d-s" x="622" y="360">les exceptions</text>
+              <text class="d-s" x="622" y="375">du service</text>
+              <text class="d-s" x="622" y="390">remontent ici</text>
+            </svg>
+          </div>
+          <figcaption>En bleu, ce que Spring Security fait seul, avant ton code. La réponse
+            remonte le même chemin dans l'autre sens, convertie en <code>BookResponse</code> par
+            le mapper.</figcaption>
+        </figure>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Étape</th><th>Fichier</th><th>Ce qui se passe</th></tr></thead>
+            <tbody>
+              <tr><td class="num-cell">1</td><td><code>SecurityConfig</code></td><td>Le JWT est validé : signature, émetteur (<code>iss</code>), expiration. Pas de token, ou un faux → <strong class="code-401">401</strong></td></tr>
+              <tr><td class="num-cell">2</td><td><code>KeycloakRealmRoleConverter</code></td><td>Lit <code>realm_access.roles</code> dans le token et en fait des <code>ROLE_ADMIN</code>, <code>ROLE_USER</code></td></tr>
+              <tr><td class="num-cell">3</td><td><code>SecurityConfig</code></td><td>Applique les règles. Rôle insuffisant → <strong class="code-403">403</strong></td></tr>
+              <tr><td class="num-cell">4</td><td><code>BookController</code></td><td>Ton code commence ici. Le corps JSON devient un <code>BookRequest</code>, validé par <code>@Valid</code></td></tr>
+              <tr><td class="num-cell">5</td><td><code>BookMapper</code></td><td>Convertit DTO ↔ entité <code>Book</code>. L'implémentation <code>BookMapperImpl</code> est générée à la compilation</td></tr>
+              <tr><td class="num-cell">6</td><td><code>BookServiceImpl</code></td><td>La logique métier. Lève <code>BookNotFoundException</code> ou <code>DuplicateIsbnException</code></td></tr>
+              <tr><td class="num-cell">7</td><td><code>BookRepository</code></td><td>Une interface vide qui hérite de <code>JpaRepository</code> : Spring écrit les requêtes</td></tr>
+              <tr><td class="num-cell">—</td><td><code>GlobalExceptionHandler</code></td><td>Transforme toute exception en <code>ProblemDetail</code> (RFC 7807) : 400, 404, 409</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note retenir">
+          <span class="label">401 ou 403</span>
+          <p><strong class="code-401">401</strong> répond à « qui es-tu ? » : la requête n'a pas
+            de token valide. <strong class="code-403">403</strong> répond à « as-tu le droit ? » :
+            le token est bon, mais le rôle ne suffit pas. Le couple se voit bien avec
+            <code>DELETE /api/books/1</code> sur une base vide : <em>marie</em> reçoit 403, arrêtée
+            à l'étape 3 ; <em>andriy</em> reçoit 404, parce qu'il a franchi la sécurité et que le
+            service n'a trouvé aucun livre.</p>
+        </div>
+
+        <div class="note piege">
+          <span class="label">Piège · l'ordre des règles</span>
+          <p>Dans <code>SecurityConfig</code>, la première règle qui correspond gagne. Les règles
+            PUT et DELETE (ADMIN) sont donc déclarées avant la règle GET plus large (USER). Dans
+            l'ordre inverse, une règle USER placée en tête laisserait passer les suppressions.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s4">
+        <h2><span class="num">04 · Le code</span>Où se trouve chaque chose</h2>
+
+        <p>Le code Java tient en dix-sept fichiers, rangés par rôle sous
+          <code>src/main/java/com/viamarinha/security/</code>.</p>
+
+        <div class="tree">
+          <div><span class="realm">security/</span></div>
+          <div><span class="lvl">├──</span> <span class="realm">SpringsecurityApplication</span> <span class="desc">le main, démarre Spring</span></div>
+          <div><span class="lvl">├──</span> <span class="master">config/</span></div>
+          <div><span class="lvl">│&nbsp;&nbsp;&nbsp;├──</span> <span class="realm">SecurityConfig</span> <span class="desc">la chaîne de sécurité et les règles d'accès</span></div>
+          <div><span class="lvl">│&nbsp;&nbsp;&nbsp;├──</span> <span class="realm">KeycloakRealmRoleConverter</span> <span class="desc">rôles Keycloak → ROLE_*</span></div>
+          <div><span class="lvl">│&nbsp;&nbsp;&nbsp;└──</span> <span class="realm">OpenApiConfig</span> <span class="desc">le contrat OpenAPI et le bouton Authorize</span></div>
+          <div><span class="lvl">├──</span> <span class="master">controller/</span> <span class="desc">BookController, MainController</span></div>
+          <div><span class="lvl">├──</span> <span class="master">dto/</span> <span class="desc">BookRequest, BookResponse, ProfileResponse</span></div>
+          <div><span class="lvl">├──</span> <span class="master">mapper/</span> <span class="desc">BookMapper, une interface</span></div>
+          <div><span class="lvl">├──</span> <span class="master">service/</span> <span class="desc">BookService, BookServiceImpl</span></div>
+          <div><span class="lvl">├──</span> <span class="master">repository/</span> <span class="desc">BookRepository</span></div>
+          <div><span class="lvl">├──</span> <span class="master">entity/</span> <span class="desc">Book : id, title, author, isbn</span></div>
+          <div><span class="lvl">└──</span> <span class="master">exception/</span> <span class="desc">les deux exceptions métier et leur traducteur</span></div>
+        </div>
+
+        <h3>Pourquoi des DTO et pas l'entité directement</h3>
+
+        <p><code>Book</code> est l'entité JPA, c'est-à-dire le reflet de la table. Elle ne sort
+          jamais de l'API : on reçoit un <code>BookRequest</code> et on renvoie un
+          <code>BookResponse</code>, deux <code>record</code> Java. <code>BookRequest</code> n'a
+          volontairement <strong>pas</strong> de champ <code>id</code> : sinon un POST portant
+          l'id d'un livre existant l'écraserait au lieu d'en créer un nouveau.</p>
+
+        <div class="note piege">
+          <span class="label">Piège · le code généré</span>
+          <p><code>BookMapperImpl</code> n'existe pas dans <code>src/</code> : MapStruct l'écrit
+            dans <code>target/generated-sources/annotations/</code> à la compilation. Si
+            l'application démarre avec « required a bean of type BookMapper that could not be
+            found », c'est que cette génération n'a pas eu lieu, ou que l'IDE a lancé le projet
+            avant d'avoir fini de l'importer. Remède : <code>./mvnw clean compile</code>.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s5">
+        <h2><span class="num">05 · Les endpoints</span>Ce que l'API sait faire, et qui a le droit</h2>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Méthode</th><th>Chemin</th><th>Qui</th><th>Réponse</th></tr></thead>
+            <tbody>
+              <tr><td class="num-cell">GET</td><td><code>/public/ping</code></td><td>tout le monde</td><td>200</td></tr>
+              <tr><td class="num-cell">GET</td><td><code>/api/hello</code></td><td>tout utilisateur connecté</td><td>200</td></tr>
+              <tr><td class="num-cell">GET</td><td><code>/api/profile</code></td><td>tout utilisateur connecté</td><td>200, ton nom et tes rôles</td></tr>
+              <tr><td class="num-cell">GET</td><td><code>/api/books</code>, <code>/api/books/{id}</code></td><td>USER</td><td>200 · 404</td></tr>
+              <tr><td class="num-cell">POST</td><td><code>/api/books</code></td><td>USER</td><td>201 · 400 · 409</td></tr>
+              <tr><td class="num-cell">PUT</td><td><code>/api/books/{id}</code></td><td>ADMIN</td><td>200 · 400 · 404 · 409</td></tr>
+              <tr><td class="num-cell">DELETE</td><td><code>/api/books/{id}</code></td><td>ADMIN</td><td>204 · 404</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>ADMIN est un rôle <strong>composite</strong> dans Keycloak : il inclut USER. Un token
+          d'<em>andriy</em> porte donc les deux rôles, et il passe aussi les règles USER.</p>
+
+        <h3>Les essayer avec Swagger UI</h3>
+
+        <ul class="plain">
+          <li>Ouvrir <code>http://localhost:8080/swagger-ui.html</code>.</li>
+          <li>Cliquer sur <strong>Authorize</strong>. Swagger UI affiche un bloc par type
+            d'autorisation que Keycloak annonce, une dizaine. Le seul qui marche est
+            <strong><code>authorization_code</code></strong> : c'est le seul flow autorisé pour le
+            client <code>swagger-ui</code>.</li>
+          <li>Laisser <code>client_secret</code> vide. Le client est public, et un secret dans un
+            navigateur n'en serait plus un.</li>
+          <li>Se connecter dans Keycloak en <code>andriy</code> / <code>password</code> ou
+            <code>marie</code> / <code>password</code>.</li>
+        </ul>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s6">
+        <h2><span class="num">06 · Les profils</span>Un même code, trois environnements</h2>
+
+        <p>La configuration est découpée en fichiers sous <code>src/main/resources/</code>.
+          <code>application.yml</code> contient ce qui est commun. Chaque profil ajoute
+          l'adresse de Postgres et de Keycloak telle qu'elle est vue depuis son
+          environnement.</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Profil</th><th>Quand</th><th>Postgres · Keycloak</th></tr></thead>
+            <tbody>
+              <tr><td><code>dev</code></td><td>par défaut : VS Code, <code>mvn spring-boot:run</code>, les tests</td><td>conteneurs du poste, <code>localhost:5433</code> · <code>localhost:8081</code></td></tr>
+              <tr><td><code>docker</code></td><td><code>docker compose up</code></td><td>noms de service, <code>postgres:5432</code> · <code>keycloak:8080</code></td></tr>
+              <tr><td><code>prod</code></td><td>Azure, à venir</td><td>uniquement des variables d'environnement, sans valeur par défaut</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note piege">
+          <span class="label">Piège · les secrets ne suivent pas le clone</span>
+          <p>Le mot de passe de la base est dans <code>.env</code>, à la racine, gitignoré. VS
+            Code le lit (clé <code>envFile</code> de <code>.vscode/launch.json</code>). Un
+            terminal, non : il faut d'abord <code>set -a; source .env; set +a</code>. Le realm de
+            dev, ses identifiants et <code>.env</code> n'existent que sur ce poste. Un clone
+            neuf n'a que le code, et c'est pour cela que le profil <code>docker</code> existe.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s7">
+        <h2><span class="num">07 · Le schéma</span>Flyway crée les tables, Hibernate vérifie</h2>
+
+        <p>Jusqu'en septembre, Hibernate créait la table <code>books</code> tout seul au
+          démarrage. Depuis le 17 septembre, c'est <strong>Flyway</strong> qui la crée, à partir
+          d'un fichier SQL versionné :
+          <code>src/main/resources/db/migration/V1__create_books_table.sql</code>.</p>
+
+        <div class="two">
+          <div class="ok">
+            <b>Flyway</b>
+            <p>Au démarrage, il regarde quelles migrations la base a déjà reçues (table
+              <code>flyway_schema_history</code>) et joue les nouvelles, dans l'ordre des
+              numéros : V1, puis un futur V2, etc.</p>
+          </div>
+          <div class="ok">
+            <b>Hibernate</b>
+            <p>En <code>ddl-auto: validate</code>, il ne crée ni ne modifie rien. Il vérifie
+              que l'entité <code>Book</code> correspond à la table, et refuse de démarrer
+              sinon.</p>
+          </div>
+        </div>
+
+        <p>Ce chantier passait avant le déploiement parce qu'il le bloquait : le profil
+          <code>prod</code> était déjà en <code>validate</code>, et rien n'aurait créé la table
+          sur une base Azure vierge. Le premier démarrage aurait échoué.</p>
+
+        <div class="note piege">
+          <span class="label">Piège · ne jamais modifier une migration jouée</span>
+          <p>Flyway enregistre une somme de contrôle de chaque fichier appliqué. Modifier
+            <code>V1</code> après coup fait échouer le démarrage sur toutes les bases qui l'ont
+            déjà reçue. Un changement de schéma s'écrit dans un nouveau fichier,
+            <code>V2__…sql</code>.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s8">
+        <h2><span class="num">08 · Les tests</span>Ce que chaque test prouve</h2>
+
+        <p>Deux familles, séparées par le nom de la classe :</p>
+
+        <div class="two">
+          <div>
+            <b>Unitaires · *Test</b>
+            <p><code>./mvnw test</code>. Rapides, sans Docker. Un contrôleur, un mapper, un
+              service, testés isolément.</p>
+          </div>
+          <div>
+            <b>Intégration · *IT</b>
+            <p><code>./mvnw verify</code>. Docker obligatoire : Testcontainers démarre un vrai
+              PostgreSQL et un vrai Keycloak, jetables.</p>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Test d'intégration</th><th>Ce qu'il prouve</th></tr></thead>
+            <tbody>
+              <tr><td><code>BookRbacIT</code></td><td>Les règles d'accès avec des JWT réellement signés. Dont un signé par une clé <strong>jamais publiée</strong> : il doit être refusé, ce qui prouve que la signature est vraiment vérifiée</td></tr>
+              <tr><td><code>KeycloakRealmRolesIT</code></td><td>Le vrai Keycloak met bien les rôles là où le converter les cherche, composite ADMIN → USER compris</td></tr>
+              <tr><td><code>BookRbacCucumberIT</code></td><td>La matrice des droits, écrite en français dans <code>features/books-rbac.feature</code>. Une règle de plus, c'est une ligne de plus</td></tr>
+              <tr><td><code>BookIsbnUniquenessIT</code></td><td>Un ISBN en double remonte de Postgres jusqu'à un 409</td></tr>
+              <tr><td><code>FlywaySchemaIT</code></td><td>Sur une base vierge, Flyway monte le schéma, Hibernate le valide, la contrainte d'unicité existe</td></tr>
+              <tr><td><code>OpenApiContractIT</code></td><td>L'API produite correspond au contrat versionné <code>api/openapi.json</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note preuve">
+          <span class="label">L'idée qui revient partout</span>
+          <p>Un test vert ne prouve rien s'il serait vert pour une mauvaise raison. D'où les
+            « verts de contrôle » : <code>BookRbacIT</code> contient deux cas qui doivent
+            réussir, sinon un serveur de clés injoignable ferait tout tomber en 401 et la classe
+            resterait verte. <code>FlywaySchemaIT</code> vérifie de même que Hibernate est bien en
+            <code>validate</code> et ne recrée pas la table lui-même.</p>
+        </div>
+
+        <div class="note piege">
+          <span class="label">Piège · jouer un seul test d'intégration</span>
+          <p>Pas <code>-Dtest=</code>, qui contourne Failsafe. Utiliser
+            <code>./mvnw verify -Dit.test=FlywaySchemaIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false</code>.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s9">
+        <h2><span class="num">09 · Au quotidien</span>Lancer, tester, livrer</h2>
+
+        <h3>Lancer le projet</h3>
+
+        <div class="two">
+          <div>
+            <b>Pour coder · profil dev</b>
+            <p>Les conteneurs <code>postgres-local</code> et <code>keycloak</code> tournent
+              (<code>docker ps</code>). Dans VS Code : panneau <em>Run and Debug</em>,
+              configuration <code>springsecurity [dev]</code>. Attendre « Java: Ready » avant
+              de lancer.</p>
+          </div>
+          <div>
+            <b>Pour montrer · profil docker</b>
+            <p><code>docker stop keycloak</code>, puis <code>docker compose up -d --build</code>.
+              Tout démarre sans <code>.env</code> ni mot de passe. Les deux modes ne tournent
+              pas en même temps : ils veulent le même port 8081.</p>
+          </div>
+        </div>
+
+        <div class="note piege">
+          <span class="label">Piège · une seule extension Java dans VS Code</span>
+          <p>Les configurations de <code>launch.json</code> sont de type <code>java</code>, celui
+            de l'extension Red Hat. L'extension « Java and Kotlin by IntelliJ IDEA » intercepte
+            les mêmes commandes et fait échouer le lancement
+            (« Cannot read properties of null »). L'extension Spring Boot la réactive au
+            démarrage : la désactiver complètement, pas seulement pour l'espace de travail.</p>
+        </div>
+
+        <h3>Le cycle de livraison</h3>
+
+<pre><span class="c"># 1. travailler sur une branche</span>
+git checkout -b feat/ma-fonctionnalite develop
+<span class="c"># 2. vérifier avant de commiter (Docker démarré)</span>
+./mvnw verify
+<span class="c"># 3. commiter au format conventional commits, pousser</span>
+git commit -m <span class="k">"feat: …"</span>   <span class="c"># ou fix:, docs:, refactor:</span>
+git push -u origin feat/ma-fonctionnalite
+<span class="c"># 4. fusionner dans develop, CI verte, puis develop dans master</span>
+<span class="c">#    sur GitHub par pull request, ou en local avec git merge --no-ff</span></pre>
+
+        <p>La CI (<code>.github/workflows/build.yml</code>) lance <code>mvn verify</code> à
+          chaque push sur <code>master</code>, <code>develop</code>, <code>feat/**</code> et
+          <code>fix/**</code>. <code>develop</code> existe pour que la CI tourne avant que
+          <code>master</code> ne soit touché.</p>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="s10">
+        <h2><span class="num">10 · La suite</span>Où en est le projet</h2>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Phase</th><th>Contenu</th><th>État</th></tr></thead>
+            <tbody>
+              <tr><td class="num-cell">1</td><td>Spring Security, Keycloak, CRUD, rôles, tests, OpenAPI, PKCE</td><td><span class="chip ok">terminée</span></td></tr>
+              <tr><td class="num-cell">2</td><td>CI, Docker, réseau Keycloak, Flyway</td><td><span class="chip ok">fait</span></td></tr>
+              <tr><td class="num-cell">2</td><td>Job <em>deploy</em> dans la CI, puis déploiement sur Azure</td><td><span class="chip wip">prochain</span></td></tr>
+              <tr><td class="num-cell">2 bis</td><td>UI Angular, dans un dépôt séparé, client généré depuis <code>api/openapi.json</code></td><td><span class="chip todo">à venir</span></td></tr>
+              <tr><td class="num-cell">3</td><td>IA générative (Azure OpenAI), RAG sur PostgreSQL + pgvector</td><td><span class="chip todo">à venir</span></td></tr>
+              <tr><td class="num-cell">4</td><td>Observabilité : OpenTelemetry, Azure Monitor</td><td><span class="chip todo">à venir</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note retenir">
+          <span class="label">Les documents du dépôt</span>
+          <p><code>CLAUDE.md</code> tient l'état exact du projet et fait foi en cas de doute.
+            <code>README.md</code> le présente à un visiteur. Les fiches
+            <code>docs/token-keycloak.html</code>, <code>docs/docker.html</code> et celle-ci
+            expliquent les mécanismes. Les <code>docs/plan-*.md</code> gardent les décisions des
+            chantiers, options écartées comprises.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <section id="recap">
+        <h2><span class="num">§ · Récapitulatif</span>Huit idées à emporter</h2>
+
+        <div class="recap">
+          <div><b>Trois processus</b><span>Keycloak émet les tokens, Spring les vérifie,
+            PostgreSQL stocke les livres. Spring ne voit jamais un mot de passe.</span></div>
+          <div><b>La porte d'entrée</b><span>C'est <code>SecurityConfig</code>, pas le main.
+            La sécurité passe avant tout contrôleur.</span></div>
+          <div><b>401 puis 403</b><span>D'abord « qui es-tu ? » (le token), ensuite « as-tu le
+            droit ? » (le rôle).</span></div>
+          <div><b>Les DTO protègent l'entité</b><span><code>Book</code> ne sort jamais de l'API.
+            Le mapper est généré à la compilation.</span></div>
+          <div><b>Un profil par environnement</b><span><code>dev</code> par défaut,
+            <code>docker</code> pour le compose, <code>prod</code> sans aucune valeur par
+            défaut.</span></div>
+          <div><b>Flyway écrit, Hibernate vérifie</b><span>Le schéma vit dans
+            <code>db/migration</code>. Une migration jouée ne se modifie plus.</span></div>
+          <div><b>verify avant de commiter</b><span><code>./mvnw verify</code> joue tout, avec de
+            vrais conteneurs. La CI rejoue la même chose à chaque push.</span></div>
+          <div><b>Prochaine étape</b><span>Le job <em>deploy</em> de la CI, puis Azure. Le
+            schéma ne le bloque plus.</span></div>
+        </div>
+      </section>
+
+      <footer>
+        <p>Fiche de référence du projet <b>springsecurity</b> · rédigée le 29 octobre 2026 ·
+          troisième d'une série, après « Anatomie d'un laissez-passer » et « Un clone et rien
+          d'autre ».</p>
+        <p>Elle donne une vue d'ensemble pour reprendre le projet après une pause. Les chiffres
+          et l'état détaillé vivent dans <code>CLAUDE.md</code>. En cas de divergence,
+          <code>CLAUDE.md</code> fait foi.</p>
+      </footer>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+    if (!links.length || !('IntersectionObserver' in window)) return;
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+    var seen = {};
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+      var current = null;
+      Object.keys(map).forEach(function (id) { if (seen[id] && !current) current = id; });
+      links.forEach(function (a) {
+        a.setAttribute('aria-current', a.getAttribute('href') === '#' + current ? 'true' : 'false');
+      });
+    }, { rootMargin: '-10% 0px -70% 0px' });
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+  })();
+</script>
