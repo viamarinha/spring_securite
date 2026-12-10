@@ -1,12 +1,15 @@
 package com.viamarinha.security.controller;
 
 import com.viamarinha.security.dto.ProfileResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import static com.viamarinha.security.config.OpenApiConfig.UNAUTHORIZED;
 
 @Slf4j
 @RestController
@@ -21,6 +24,9 @@ public class MainController {
         return "Public OK";
     }
 
+    // Authentifié sans rôle requis : jamais de 403, seulement 401.
+    @ApiResponse(responseCode = "200", description = "Les claims du token")
+    @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
     @GetMapping("/api/profile")
     public ProfileResponse profile(Authentication authentication) {
 
@@ -42,6 +48,8 @@ public class MainController {
         );
     }
 
+    @ApiResponse(responseCode = "200", description = "Salutation nominative")
+    @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
     @GetMapping("/api/hello")
     public String hello(Authentication authentication) {
 
