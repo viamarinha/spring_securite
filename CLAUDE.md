@@ -11,6 +11,13 @@ OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
   dockerisation faites, restent le job *deploy* et Azure.
 
 ## Chantier en cours
+🌐 **Préparation de la publication — 2026-12-10.** LICENSE MIT, résumé anglais et captures
+(`docs/images/`) dans le README, historique nettoyé (voir « Points d'attention critiques »),
+dépôt recréé sur GitHub. Avant de le passer en public, restent deux défauts visibles au premier
+clic : la fenêtre *Authorize* de Swagger liste une dizaine de flows (tirés de la découverte
+OIDC, dont `password` et `client_credentials`), et le spec ne documente ni 401, ni 403, ni 404
+(le 403 apparaît « Undocumented »).
+
 ✅ **Migrations Flyway — terminées le 2026-09-17** (branche `feat/flyway`). Le schéma passe
 d'Hibernate à `db/migration`, `ddl-auto: validate` partout. Débloque le déploiement Azure,
 qui aurait échoué au premier démarrage. Détail dans la section « Migrations Flyway ».
@@ -687,8 +694,14 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
 ## ⚠️ Points d'attention critiques
 - ✅ **client_secret régénéré le 2026-08-25** : le `cKnf6Y0W...` n'est plus en service, le
   realm reconstruit porte un secret neuf (dans `keycloak/dev-credentials.txt`)
-  → ⚠️ l'ancien reste **lisible dans l'historique git** (3180622, f293a77, b3250e6). Il ne
-     donne plus accès à rien, mais l'historique n'a pas été réécrit
+  → ✅ **historique réécrit le 2026-12-10** (`git filter-repo --replace-text`) : la valeur
+     complète est remplacée par `***REMOVED***` dans tous les commits. Seul subsiste le
+     préfixe de 8 caractères cité dans ce fichier, sans valeur
+  → même passe : `--mailmap` a retiré l'adresse professionnelle d'un commit. Tous les
+     identifiants de commit antérieurs au 2026-12-10 ont donc changé
+  → ⚠️ **le dépôt GitHub a été supprimé puis recréé** sous le même nom, et non pas
+     force-pushé : GitHub conserve les refs `refs/pull/*` d'une PR fusionnée, que le
+     force-push ne peut pas toucher. La PR n° 1 aurait gardé l'ancien historique en ligne
   → ⚠️ **Postman est à remettre à jour** : `postman/Local Dev.postman_environment.json` est
      gitignoré donc absent d'un clone neuf, et l'ancien secret n'y fonctionnerait plus.
      Le recréer depuis `...example.json`
