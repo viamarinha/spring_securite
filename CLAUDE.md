@@ -2,15 +2,47 @@
 
 ## Objectif
 Devenir développeur backend moderne — projet démontrable couvrant :
-Java 21 · Spring Boot 4 · Azure · IA générative (Azure OpenAI)
+Java 21 · Spring Boot 4 · AWS · IA générative (Amazon Bedrock)
 RAG avec PostgreSQL + pgvector · Docker · GitHub Actions
 OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 
-## Phase actuelle : Phase 2 — CI, Docker, Azure
-→ Phase 1 terminée (toutes les cases cochées). Phase 2 à 3 items sur 5 : CI et
-  dockerisation faites, restent le job *deploy* et Azure.
+## Phase actuelle : Phase 2 — CI, Docker, AWS
+→ Phase 1 terminée (toutes les cases cochées). Phase 2 à 4 items sur 6 : CI,
+  dockerisation et Flyway faits, restent le job *deploy* et le déploiement AWS.
 
 ## Chantier en cours
+☁️ **Décision (2026-12-14) : AWS au lieu d'Azure.** Les employeurs visés (assurance au
+Québec : Intact, Beneva) sont sur AWS. La bascule ne touche **aucune ligne de code** : le
+projet n'utilisait encore aucun service Azure, tout est conteneurisé et configuré par
+l'environnement. Seuls changent les phases 2 (déploiement), 3 (Bedrock au lieu d'Azure
+OpenAI) et 4 (CloudWatch au lieu d'Azure Monitor). pgvector reste : la décision du
+2026-09-14 était déjà indépendante du cloud. Les mentions d'Azure plus bas dans ce fichier
+sont **historiques** (raisons d'un choix passé) et restent telles quelles.
+
+🚀 **Démo AWS — branche `feat/demo-aws`, ouverte le 2026-12-14.** Objectif : un lien à
+envoyer au recruteur. Architecture la moins chère, ~20 $/mois payés par les 100 $ de crédits :
+- **EC2 t3.small** (2 vCPU, 2 Go + 2 Go de swap) en **`ca-central-1`** (Montréal, Loi 25),
+  disque EBS 20 Go, **Elastic IP** pour une URL stable
+- le **même compose**, plus une surcharge `docker-compose.aws.yml` et un service **Caddy**
+  (HTTPS Let's Encrypt automatique) ; noms `api.<IP>.sslip.io` / `auth.<IP>.sslip.io`
+- security group : 80/443 publics, 22 restreint à une IP (ou SSM Session Manager)
+- ⚠️ **le HTTPS est obligatoire** et non cosmétique : sans contexte sécurisé, le navigateur
+  n'expose pas `crypto.subtle` et le PKCE de Swagger UI échoue
+- écartés pour une démo : RDS, ALB, NAT Gateway, EKS (15 à 75 $/mois chacun) ; ECS Fargate
+  + RDS reste la cible « entreprise » possible plus tard, avec la même image
+- compte : MFA sur root, utilisateur admin dédié, **AWS Budgets** avec alerte à 10 $
+
+Ce qui doit quitter `localhost` (rien de fait à ce jour) :
+1. `KC_HOSTNAME` → URL publique de Keycloak, plus `KC_PROXY_HEADERS: xforwarded`
+2. `issuer-uri` surchargeable par l'environnement ; `jwk-set-uri` reste `keycloak:8080`
+   (même dissociation que pour le piège de l'`iss`)
+3. `servers` d'`OpenApiConfig` configurable, **`localhost:8080` par défaut** pour ne pas
+   casser `OpenApiContractIT` — sinon *Execute* dans Swagger appelle le poste du visiteur
+4. variante du realm : `redirectUris` / `webOrigins` de `swagger-ui` sur l'URL publique
+5. comptes : un `recruteur` (USER seul, mot de passe solide), ADMIN avec un vrai mot de passe
+6. console admin Keycloak : mot de passe fort dans `.env` **et** `/admin` bloqué par Caddy
+7. passer le dépôt GitHub en public avant d'envoyer le lien
+
 🌐 **Préparation de la publication — 2026-12-10.** LICENSE MIT, résumé anglais et captures
 (`docs/images/`) dans le README, historique nettoyé (voir « Points d'attention critiques »),
 dépôt recréé sur GitHub. Les deux défauts visibles au premier clic sont corrigés (branche
@@ -773,7 +805,7 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
 - [x] Migrer la collection Postman vers authorization_code + PKCE — client dédié `postman`,
       requête `Get Token` supprimée, environnement devenu inutile
 
-### Phase 2 — CI, Docker, Azure
+### Phase 2 — CI, Docker, AWS
 ⚠️ **La CI passe avant la dockerisation**, contrairement à l'ordre initial de cette phase :
 le job build+test n'a besoin d'aucun `Dockerfile` applicatif, seulement du démon Docker du
 runner (pour Testcontainers). Seul le job *deploy* dépend de l'image. Enchaîner dans l'ordre
@@ -794,8 +826,9 @@ inverse retarderait le filet de sécurité sans aucune raison technique.
 - [x] **Migrations Flyway** (2026-09-17) — ajouté à cette phase après coup : le profil
       `prod` était en `ddl-auto: validate` sans rien pour créer le schéma, donc le
       déploiement ne pouvait pas aboutir. Voir « Migrations Flyway »
-- [ ] Étendre le workflow au deploy
-- [ ] Déployer sur Azure (App Service ou Container Apps)
+- [ ] Déployer sur AWS — EC2 + compose + Caddy (voir « Démo AWS » dans « Chantier en cours »)
+- [ ] Étendre le workflow au deploy — GitHub Actions → EC2 (SSM ou SSH), authentifié par
+      **OIDC** : aucune clé d'accès AWS stockée dans les secrets GitHub
 
 ### Phase 2 bis — UI Angular (dépôt séparé)
 ⚠️ **Décision : deux dépôts, pas un monorepo** — en conditions réelles deux applications ne
@@ -821,10 +854,11 @@ qui traverse la frontière.
 Azure AI Search facture même au repos, PostgreSQL est déjà en place dans le projet (base
 `demo_db`) et l'extension `pgvector` ajoute le stockage vectoriel sans nouveau service Azure.
 
-- [ ] Intégrer Azure OpenAI
+- [ ] Intégrer **Amazon Bedrock** (remplace Azure OpenAI depuis la décision AWS du 2026-12-14)
 - [ ] Activer `pgvector` sur le PostgreSQL existant, RAG dessus (remplace Azure AI Search)
 - [ ] Endpoints IA dans le projet
 
 ### Phase 4 — Observabilité
 - [ ] OpenTelemetry
-- [ ] Traces + métriques sur Azure Monitor
+- [ ] Traces + métriques sur **CloudWatch** (remplace Azure Monitor ; OpenTelemetry, lui, ne
+      change pas : c'est précisément son intérêt)
