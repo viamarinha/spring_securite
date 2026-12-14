@@ -31,11 +31,15 @@ import java.util.List;
  * C'est le même raisonnement que la méthode issuerUri() unique de KeycloakRealmRolesIT : dès
  * qu'une valeur est construite à deux endroits, elle finit par diverger.
  *
- * ⚠️ Le bloc `servers` est en revanche figé en dur, et ce n'est pas une incohérence. Sans lui
- * springdoc dérive l'URL du serveur de la requête entrante — « http://localhost » sous MockMvc,
- * « http://localhost:8080 » sur l'application réelle. Le spec dépendrait du contexte
- * d'exécution et OpenApiContractIT échouerait au hasard, sur une différence qui ne traduit
- * aucun changement de contrat.
+ * ⚠️ Le bloc `servers` est en revanche FIXÉ par configuration, et jamais laissé à springdoc.
+ * Sans lui, springdoc dérive l'URL du serveur de la requête entrante — « http://localhost »
+ * sous MockMvc, « http://localhost:8080 » sur l'application réelle. Le spec dépendrait du
+ * contexte d'exécution et OpenApiContractIT échouerait au hasard, sur une différence qui ne
+ * traduit aucun changement de contrat.
+ * Fixé ne veut pas dire figé en dur : la valeur vient de app.openapi.server-url, qui vaut
+ * http://localhost:8080 par défaut (application.yml) — donc le spec du contrat ne bouge pas —
+ * et que la démo AWS surcharge par l'environnement. Figée en dur, l'URL faisait appeler au
+ * bouton Execute de Swagger UI le poste du visiteur au lieu du serveur.
  */
 @Configuration
 public class OpenApiConfig {
@@ -54,6 +58,13 @@ public class OpenApiConfig {
      */
     @Value("${app.openapi.oidc-issuer-uri}")
     private String oidcIssuerUri;
+
+    /** URL de base vers laquelle Swagger UI envoie les requêtes (bouton Execute). */
+    @Value("${app.openapi.server-url}")
+    private String serverUrl;
+
+    @Value("${app.openapi.server-description}")
+    private String serverDescription;
 
     @Bean
     public OpenAPI demoBankOpenAPI() {
@@ -108,8 +119,8 @@ public class OpenApiConfig {
                                 Les erreurs suivent la RFC 7807 (application/problem+json).
                                 """))
                 .servers(List.of(new Server()
-                        .url("http://localhost:8080")
-                        .description("Développement local")))
+                        .url(serverUrl)
+                        .description(serverDescription)))
                 .components(new Components()
                         .addSecuritySchemes(SECURITY_SCHEME_NAME, keycloak)
                         .addResponses(UNAUTHORIZED, unauthorized)

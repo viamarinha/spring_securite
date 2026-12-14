@@ -55,8 +55,13 @@ Ce qui doit quitter `localhost` (état au 2026-12-14) :
       se réfère à la propriété surchargée)
    → ⚠️ non prouvé à ce stade : un token réel accepté avec ce nouvel `iss`. Il faut un
       navigateur et le HTTPS, donc Caddy — à vérifier sur EC2
-3. `servers` d'`OpenApiConfig` configurable, **`localhost:8080` par défaut** pour ne pas
-   casser `OpenApiContractIT` — sinon *Execute* dans Swagger appelle le poste du visiteur
+3. ✅ `servers` d'`OpenApiConfig` configurable : `app.openapi.server-url` et
+   `server-description`, **`localhost:8080` / « Développement local » par défaut** dans
+   `application.yml`, surchargés par `APP_OPENAPI_SERVERURL` / `APP_OPENAPI_SERVERDESCRIPTION`
+   dans `docker-compose.aws.yml` — sinon *Execute* dans Swagger appelle le poste du visiteur
+   → vérifié le 2026-12-14 : `OpenApiContractIT` vert (3/3) **sans régénérer**
+      `api/openapi.json` ; pile AWS → `https://api.<domaine>` « Démo AWS », pile locale →
+      `http://localhost:8080` « Développement local »
 4. variante du realm : `redirectUris` / `webOrigins` de `swagger-ui` sur l'URL publique
 5. comptes : un `recruteur` (USER seul, mot de passe solide), ADMIN avec un vrai mot de passe
 6. console admin Keycloak : mot de passe fort dans `.env` **et** `/admin` bloqué par Caddy
@@ -539,7 +544,8 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
      l'application réelle, qui exige Postgres sur 5433 **et** un Keycloak sur 8081. Aucun des
      deux n'existe sur un runner GitHub Actions
 - ⚠️ **Deux valeurs sont figées en dur dans le spec, pour deux raisons opposées** :
-  · `servers` = `http://localhost:8080` — sinon springdoc la dérive de la requête entrante
+  · `servers` = `http://localhost:8080` — **par défaut** depuis le 2026-12-14
+    (`app.openapi.server-url`, surchargée pour la démo AWS) — sinon springdoc la dérive de la requête entrante
     (`http://localhost` sous MockMvc, `http://localhost:8080` sur l'app réelle) et
     `OpenApiContractIT` échouerait au hasard. Vérifié : le spec servi par l'application
     réelle est **identique** au fichier commité

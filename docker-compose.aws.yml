@@ -34,3 +34,7 @@ services:
       # ⚠️ jwk-set-uri n'est PAS surchargé : Spring continue de lire les clés par le réseau
       # interne (keycloak:8080). C'est la même dissociation que pour le piège de l'`iss`.
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI: https://auth.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}/realms/demo-bank
+      # Le bloc `servers` du spec OpenAPI : là où le bouton Execute de Swagger UI envoie les
+      # requêtes. La valeur par défaut, localhost:8080, ferait appeler au visiteur SA machine.
+      APP_OPENAPI_SERVERURL: https://api.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
+      APP_OPENAPI_SERVERDESCRIPTION: Démo AWS
