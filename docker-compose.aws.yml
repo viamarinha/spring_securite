@@ -29,6 +29,17 @@ services:
       # Keycloak refuse en 400 la redirection vers l'URL publique.
       # Un seul fichier de realm pour les deux environnements : deux copies divergeraient.
       SWAGGER_UI_ORIGIN: https://api.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
+      # Mots de passe des comptes du realm, substitués par Keycloak à l'import comme
+      # SWAGGER_UI_ORIGIN. En local, ils valent `password` (valeur par défaut du realm).
+      # ⚠️ `:?` les rend OBLIGATOIRES ici : sur un serveur public, un oubli doit faire échouer
+      # le démarrage, et non mettre en ligne un compte ADMIN protégé par `password`.
+      # · andriy    → ADMIN (donc USER) : pour vous seul
+      # · marie     → USER : sert à montrer le 403
+      # · recruteur → USER : le compte que l'on communique. Lecture et création, ni
+      #               modification ni suppression
+      ANDRIY_PASSWORD: ${ANDRIY_PASSWORD:?ANDRIY_PASSWORD manquant dans .env}
+      MARIE_PASSWORD: ${MARIE_PASSWORD:?MARIE_PASSWORD manquant dans .env}
+      RECRUTEUR_PASSWORD: ${RECRUTEUR_PASSWORD:?RECRUTEUR_PASSWORD manquant dans .env}
 
   app:
     environment:

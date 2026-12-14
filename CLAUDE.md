@@ -53,8 +53,8 @@ Ce qui doit quitter `localhost` (état au 2026-12-14) :
       variable, Keycloak annonce le même `issuer`, le JWKS interne répond 200, et les URL
       `/auth` et `/token` du spec OpenAPI **suivent seules** (`app.openapi.oidc-issuer-uri`
       se réfère à la propriété surchargée)
-   → ⚠️ non prouvé à ce stade : un token réel accepté avec ce nouvel `iss`. Il faut un
-      navigateur et le HTTPS, donc Caddy — à vérifier sur EC2
+   → ✅ **prouvé avec de vrais tokens** (point 5) : un login PKCE simulé produit des tokens
+      `iss = https://auth.<domaine>/…`, que Spring accepte
 3. ✅ `servers` d'`OpenApiConfig` configurable : `app.openapi.server-url` et
    `server-description`, **`localhost:8080` / « Développement local » par défaut** dans
    `application.yml`, surchargés par `APP_OPENAPI_SERVERURL` / `APP_OPENAPI_SERVERDESCRIPTION`
@@ -73,7 +73,22 @@ Ce qui doit quitter `localhost` (état au 2026-12-14) :
    → ⚠️ c'est Keycloak qui substitue, pas compose : compose n'interpole jamais le contenu
       d'un fichier monté. Le realm n'est versionné qu'avec la syntaxe Keycloak `${VAR:défaut}`
    → aucun test n'utilise ce realm (`KeycloakRealmRolesIT` a le sien, sous `src/test`)
-5. comptes : un `recruteur` (USER seul, mot de passe solide), ADMIN avec un vrai mot de passe
+5. ✅ comptes : mots de passe en `${ANDRIY_PASSWORD:password}`, `${MARIE_PASSWORD:password}`,
+   `${RECRUTEUR_PASSWORD:password}` dans le realm (même substitution Keycloak qu'au point 4),
+   et nouveau compte **`recruteur`** en USER seul — celui que l'on communique. En local, rien
+   ne change (`password` partout). `docker-compose.aws.yml` les rend **obligatoires** (`:?`) :
+   oublier l'un fait échouer le démarrage plutôt que de publier un ADMIN en `password`
+   → vérifié le 2026-12-14 par un login authorization_code + PKCE **simulé** (page Keycloak,
+      formulaire, échange du code avec le `code_verifier`), mode local et mode AWS :
+      | Mode AWS (mots de passe de test) | Résultat |
+      |---|---|
+      | andriy / marie / recruteur, bon mot de passe | token, rôles `[ADMIN, USER]` / `[USER]` / `[USER]` |
+      | les trois avec `password` | refusé |
+      | `GET /api/books` sans token · recruteur | 401 · 200 |
+      | `POST /api/books` recruteur | 201 |
+      | `DELETE /api/books/999999` recruteur · andriy | **403 · 404** |
+   → le couple 403 / 404 du 2026-08-25 se rejoue donc à l'identique avec l'émetteur public
+   → ⚠️ ce test a laissé un livre « Test AWS » dans le volume `postgres-data` du compose local
 6. console admin Keycloak : mot de passe fort dans `.env` **et** `/admin` bloqué par Caddy
 7. passer le dépôt GitHub en public avant d'envoyer le lien
 

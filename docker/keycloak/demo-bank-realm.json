@@ -68,7 +68,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "password",
+          "value": "${ANDRIY_PASSWORD:password}",
           "temporary": false
         }
       ],
@@ -86,7 +86,25 @@
       "credentials": [
         {
           "type": "password",
-          "value": "password",
+          "value": "${MARIE_PASSWORD:password}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "recruteur",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "recruteur@demo-bank.local",
+      "firstName": "Recruteur",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RECRUTEUR_PASSWORD:password}",
           "temporary": false
         }
       ],
