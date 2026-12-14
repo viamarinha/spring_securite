@@ -1,0 +1,36 @@
+# Surcharge pour le déploiement de démonstration sur AWS (EC2).
+# Ne s'utilise jamais seule : elle se superpose au compose de base, qui reste inchangé.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d --build
+#
+# Un `docker compose up` sans -f ignore ce fichier : le lancement local ne change pas.
+#
+# PUBLIC_DOMAIN vient du `.env` du serveur (gitignoré), jamais du dépôt. Avec sslip.io,
+# c'est l'IP publique écrite avec des tirets, par exemple 15-222-10-4.sslip.io.
+
+services:
+  keycloak:
+    environment:
+      # ⚠️ Remplace `http://localhost:8081` : pour le navigateur d'un visiteur, localhost
+      # désigne SA machine. C'est cette URL qui fige le claim `iss` des tokens et les
+      # redirections vers la page de connexion.
+      # `:?` fait échouer le démarrage si la variable manque, plutôt que d'émettre des
+      # tokens avec un émetteur vide.
+      KC_HOSTNAME: https://auth.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
+      # Keycloak sera derrière un reverse proxy HTTPS (Caddy) qui lui parle en HTTP sur le
+      # réseau interne. Cette option lui fait croire les en-têtes X-Forwarded-* du proxy ;
+      # sans elle, il se croirait en HTTP et fabriquerait des liens faux.
+      # ⚠️ Sûr uniquement parce que Keycloak n'est joignable QUE par le proxy : un client
+      # qui l'atteindrait directement pourrait forger ces en-têtes.
+      KC_PROXY_HEADERS: xforwarded
+
+  app:
+    environment:
+      # L'émetteur EXIGÉ des tokens suit l'URL publique de Keycloak ci-dessus. Les deux vont
+      # toujours ensemble : si l'un change sans l'autre, toute requête part en 401.
+      # Variable d'environnement = priorité sur application-docker.yml, qui reste intact.
+      # `app.openapi.oidc-issuer-uri` se réfère à cette propriété : les URL /auth et /token
+      # annoncées par Swagger UI suivent donc toutes seules.
+      # ⚠️ jwk-set-uri n'est PAS surchargé : Spring continue de lire les clés par le réseau
+      # interne (keycloak:8080). C'est la même dissociation que pour le piège de l'`iss`.
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI: https://auth.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}/realms/demo-bank

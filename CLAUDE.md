@@ -20,9 +20,17 @@ OpenAI) et 4 (CloudWatch au lieu d'Azure Monitor). pgvector reste : la décision
 sont **historiques** (raisons d'un choix passé) et restent telles quelles.
 
 🚀 **Démo AWS — branche `feat/demo-aws`, ouverte le 2026-12-14.** Objectif : un lien à
-envoyer au recruteur. Architecture la moins chère, ~20 $/mois payés par les 100 $ de crédits :
-- **EC2 t3.small** (2 vCPU, 2 Go + 2 Go de swap) en **`ca-central-1`** (Montréal, Loi 25),
+envoyer au recruteur. Architecture la moins chère, ~20 $/mois payés par les 120 $ de crédits :
+- **EC2 t3.small** (2 vCPU, 2 Go + 2 Go de swap) en **`us-east-1`** (Virginie du Nord),
   disque EBS 20 Go, **Elastic IP** pour une URL stable
+  → ⚠️ `ca-central-1` (Montréal) était prévue, mais le **plan gratuit** du compte ne permet
+     pas de la sélectionner (constaté le 2026-12-14). Sans effet pour une démo aux données
+     fictives ; un vrai déploiement avec des données québécoises (Loi 25) l'exigerait
+- **le compte n'est pas un compte classique** : « New Project » est un compte membre d'une
+  organisation gérée par AWS, où l'on entre par le rôle `AccountFullAccessRole` depuis l'ID de
+  créateur AWS (MFA déjà actif). Donc **pas** d'utilisateur IAM à créer, ni de MFA root à
+  poser. Une limite de dépenses est déjà appliquée (`AWSServiceRoleForBudgetsSpendLimitMember`).
+  Crédits : 120 $, 180 jours au 2026-12-14
 - le **même compose**, plus une surcharge `docker-compose.aws.yml` et un service **Caddy**
   (HTTPS Let's Encrypt automatique) ; noms `api.<IP>.sslip.io` / `auth.<IP>.sslip.io`
 - security group : 80/443 publics, 22 restreint à une IP (ou SSM Session Manager)
@@ -30,12 +38,23 @@ envoyer au recruteur. Architecture la moins chère, ~20 $/mois payés par les 10
   n'expose pas `crypto.subtle` et le PKCE de Swagger UI échoue
 - écartés pour une démo : RDS, ALB, NAT Gateway, EKS (15 à 75 $/mois chacun) ; ECS Fargate
   + RDS reste la cible « entreprise » possible plus tard, avec la même image
-- compte : MFA sur root, utilisateur admin dédié, **AWS Budgets** avec alerte à 10 $
+- compte : **AWS Budgets** avec alerte à 10 $ (MFA et accès déjà couverts, voir plus haut)
 
-Ce qui doit quitter `localhost` (rien de fait à ce jour) :
-1. `KC_HOSTNAME` → URL publique de Keycloak, plus `KC_PROXY_HEADERS: xforwarded`
-2. `issuer-uri` surchargeable par l'environnement ; `jwk-set-uri` reste `keycloak:8080`
-   (même dissociation que pour le piège de l'`iss`)
+Ce qui doit quitter `localhost` (état au 2026-12-14) :
+1. ✅ `KC_HOSTNAME` → URL publique de Keycloak, plus `KC_PROXY_HEADERS: xforwarded`, dans
+   `docker-compose.aws.yml` (surcharge). `PUBLIC_DOMAIN` vient du `.env` du serveur, et `:?`
+   fait échouer le démarrage s'il manque — vérifié par `docker compose config`
+2. ✅ `issuer-uri` → `https://auth.${PUBLIC_DOMAIN}/realms/demo-bank`, par la variable
+   `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI` dans `docker-compose.aws.yml`.
+   **Aucune modification** d'`application-docker.yml` ni du Java : la variable d'environnement
+   l'emporte sur le YAML. `jwk-set-uri` reste `keycloak:8080` (même dissociation que pour le
+   piège de l'`iss`)
+   → vérifié le 2026-12-14 sur la pile complète, avec un faux domaine : l'app voit la
+      variable, Keycloak annonce le même `issuer`, le JWKS interne répond 200, et les URL
+      `/auth` et `/token` du spec OpenAPI **suivent seules** (`app.openapi.oidc-issuer-uri`
+      se réfère à la propriété surchargée)
+   → ⚠️ non prouvé à ce stade : un token réel accepté avec ce nouvel `iss`. Il faut un
+      navigateur et le HTTPS, donc Caddy — à vérifier sur EC2
 3. `servers` d'`OpenApiConfig` configurable, **`localhost:8080` par défaut** pour ne pas
    casser `OpenApiContractIT` — sinon *Execute* dans Swagger appelle le poste du visiteur
 4. variante du realm : `redirectUris` / `webOrigins` de `swagger-ui` sur l'URL publique
