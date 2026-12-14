@@ -62,7 +62,17 @@ Ce qui doit quitter `localhost` (état au 2026-12-14) :
    → vérifié le 2026-12-14 : `OpenApiContractIT` vert (3/3) **sans régénérer**
       `api/openapi.json` ; pile AWS → `https://api.<domaine>` « Démo AWS », pile locale →
       `http://localhost:8080` « Développement local »
-4. variante du realm : `redirectUris` / `webOrigins` de `swagger-ui` sur l'URL publique
+4. ✅ `redirectUris` / `webOrigins` de `swagger-ui` sur l'URL publique — **pas de variante
+   du realm** : `docker/keycloak/demo-bank-realm.json` porte `${SWAGGER_UI_ORIGIN:http://localhost:8080}`,
+   que **Keycloak** substitue à l'import (variable d'environnement, défaut après `:`).
+   `docker-compose.aws.yml` pose `SWAGGER_UI_ORIGIN` sur le service keycloak. Un seul fichier
+   pour les deux environnements : deux copies divergeraient
+   → vérifié le 2026-12-14 dans les deux sens. Local : localhost → 200 + CORS, URL publique →
+      400. AWS : localhost → 400, URL publique → 200 + CORS. Le 400 prouve que la valeur
+      par défaut est bien **remplacée**, et non ajoutée
+   → ⚠️ c'est Keycloak qui substitue, pas compose : compose n'interpole jamais le contenu
+      d'un fichier monté. Le realm n'est versionné qu'avec la syntaxe Keycloak `${VAR:défaut}`
+   → aucun test n'utilise ce realm (`KeycloakRealmRolesIT` a le sien, sous `src/test`)
 5. comptes : un `recruteur` (USER seul, mot de passe solide), ADMIN avec un vrai mot de passe
 6. console admin Keycloak : mot de passe fort dans `.env` **et** `/admin` bloqué par Caddy
 7. passer le dépôt GitHub en public avant d'envoyer le lien

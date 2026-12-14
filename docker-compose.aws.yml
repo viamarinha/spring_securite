@@ -23,6 +23,12 @@ services:
       # ⚠️ Sûr uniquement parce que Keycloak n'est joignable QUE par le proxy : un client
       # qui l'atteindrait directement pourrait forger ces en-têtes.
       KC_PROXY_HEADERS: xforwarded
+      # Lu par Keycloak À L'IMPORT du realm : docker/keycloak/demo-bank-realm.json porte des
+      # `${SWAGGER_UI_ORIGIN:http://localhost:8080}` dans les redirectUris et webOrigins du
+      # client swagger-ui. Sans cette variable, la valeur par défaut (localhost) s'applique et
+      # Keycloak refuse en 400 la redirection vers l'URL publique.
+      # Un seul fichier de realm pour les deux environnements : deux copies divergeraient.
+      SWAGGER_UI_ORIGIN: https://api.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
 
   app:
     environment:

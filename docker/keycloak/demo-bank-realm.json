@@ -31,10 +31,10 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [
-        "http://localhost:8080/swagger-ui/oauth2-redirect.html"
+        "${SWAGGER_UI_ORIGIN:http://localhost:8080}/swagger-ui/oauth2-redirect.html"
       ],
       "webOrigins": [
-        "http://localhost:8080"
+        "${SWAGGER_UI_ORIGIN:http://localhost:8080}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
