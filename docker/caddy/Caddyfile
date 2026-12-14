@@ -1,0 +1,31 @@
+# Reverse proxy HTTPS de la démo AWS — utilisé par docker-compose.aws.yml uniquement.
+#
+# Caddy obtient et renouvelle seul un certificat Let's Encrypt pour chaque nom ci-dessous :
+# aucune ligne sur les certificats n'est nécessaire. Condition : le nom doit pointer vers ce
+# serveur (sslip.io s'en charge) et le port 80 doit être joignable pour la validation.
+#
+# Il joint `app` et `keycloak` par leur nom de service, sur le réseau compose, en HTTP simple.
+# Par défaut, reverse_proxy transmet X-Forwarded-For / -Proto / -Host : c'est ce que
+# KC_PROXY_HEADERS=xforwarded fait croire à Keycloak.
+#
+# PUBLIC_DOMAIN vient de l'environnement du conteneur (voir docker-compose.aws.yml).
+
+# L'API et Swagger UI.
+api.{$PUBLIC_DOMAIN} {
+	# Le visiteur qui ouvre la racine arrive directement sur Swagger UI.
+	redir / /swagger-ui.html
+
+	reverse_proxy app:8080
+}
+
+# Keycloak : page de connexion, endpoints OIDC (/auth, /token, /certs).
+auth.{$PUBLIC_DOMAIN} {
+	# ⚠️ Console d'administration ET API d'administration (/admin/realms/...) fermées au
+	# public. Un mot de passe fort ne suffit pas : la page ne doit même pas être proposée.
+	# Pour administrer, passer par un tunnel SSH vers 127.0.0.1:8081 (port publié en local
+	# seulement par le compose de base).
+	@admin path /admin /admin/*
+	respond @admin "Forbidden" 403
+
+	reverse_proxy keycloak:8080
+}

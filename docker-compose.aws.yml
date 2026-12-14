@@ -23,6 +23,11 @@ services:
       # ⚠️ Sûr uniquement parce que Keycloak n'est joignable QUE par le proxy : un client
       # qui l'atteindrait directement pourrait forger ces en-têtes.
       KC_PROXY_HEADERS: xforwarded
+      # Compte de la console d'administration. Le compose de base retombe sur `admin` faute
+      # de KC_ADMIN_PASSWORD ; ici il est OBLIGATOIRE. Défense en profondeur : Caddy ferme
+      # déjà /admin au public, mais un mot de passe trivial ne doit exister nulle part sur
+      # un serveur exposé.
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?KC_ADMIN_PASSWORD manquant dans .env}
       # Lu par Keycloak À L'IMPORT du realm : docker/keycloak/demo-bank-realm.json porte des
       # `${SWAGGER_UI_ORIGIN:http://localhost:8080}` dans les redirectUris et webOrigins du
       # client swagger-ui. Sans cette variable, la valeur par défaut (localhost) s'applique et
@@ -55,3 +60,31 @@ services:
       # requêtes. La valeur par défaut, localhost:8080, ferait appeler au visiteur SA machine.
       APP_OPENAPI_SERVERURL: https://api.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
       APP_OPENAPI_SERVERDESCRIPTION: Démo AWS
+
+  # Reverse proxy HTTPS : la seule porte d'entrée publique (80 et 443). Les ports de app et
+  # keycloak restent liés à 127.0.0.1 par le compose de base, donc injoignables d'Internet.
+  caddy:
+    image: caddy:2.11
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
+    ports:
+      # Publiés sur toutes les interfaces, eux : c'est le but. Le 80 sert à la validation
+      # Let's Encrypt (challenge HTTP-01) puis à rediriger vers le HTTPS.
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # ⚠️ Volume indispensable : il conserve les certificats. Sans lui, chaque redémarrage
+      # en redemanderait un, et Let's Encrypt limite à 5 certificats identiques par semaine.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

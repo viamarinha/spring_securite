@@ -89,7 +89,24 @@ Ce qui doit quitter `localhost` (état au 2026-12-14) :
       | `DELETE /api/books/999999` recruteur · andriy | **403 · 404** |
    → le couple 403 / 404 du 2026-08-25 se rejoue donc à l'identique avec l'émetteur public
    → ⚠️ ce test a laissé un livre « Test AWS » dans le volume `postgres-data` du compose local
-6. console admin Keycloak : mot de passe fort dans `.env` **et** `/admin` bloqué par Caddy
+6. ✅ console admin Keycloak : `KC_ADMIN_PASSWORD` **obligatoire** dans la surcharge **et**
+   `/admin` (console + API d'admin) fermé en 403 par Caddy. Pour administrer : tunnel SSH
+   vers `127.0.0.1:8081`, que le compose de base ne publie qu'en local
+   → **Caddy 2.11** ajouté à `docker-compose.aws.yml`, configuration dans
+      `docker/caddy/Caddyfile` : `api.<domaine>` → `app:8080` (la racine redirige vers
+      Swagger UI), `auth.<domaine>` → `keycloak:8080`. Seul service publié sur `0.0.0.0`
+      (80 et 443) ; volume `caddy-data` **indispensable** (certificats, sinon limite Let's
+      Encrypt de 5 certificats identiques par semaine)
+   → ✅ **toute la chaîne HTTPS testée en local** le 2026-12-14 avec `PUBLIC_DOMAIN=localhost` :
+      pour les noms `*.localhost`, Caddy émet ses propres certificats (CA interne), sans
+      Let's Encrypt. Résultats : HTTP → 308 HTTPS ; `/` → 302 Swagger UI ; `issuer` et
+      `action` du formulaire de login en `https://auth.localhost` (donc `X-Forwarded-*` bien
+      pris en compte) ; `/admin/` et `/admin/realms/…` → 403 ; recruteur via Caddy → GET 200,
+      DELETE 403 ; `admin/admin` refusé, le mot de passe fourni accepté
+   → seul point non testable en local : l'obtention du certificat **Let's Encrypt**, qui
+      exige un nom public et le port 80 ouvert — à constater sur EC2
+   → `.env` du serveur : `PUBLIC_DOMAIN`, `ANDRIY_PASSWORD`, `MARIE_PASSWORD`,
+      `RECRUTEUR_PASSWORD`, `KC_ADMIN_PASSWORD`, plus `DB_USERNAME` / `DB_PASSWORD`
 7. passer le dépôt GitHub en public avant d'envoyer le lien
 
 🌐 **Préparation de la publication — 2026-12-10.** LICENSE MIT, résumé anglais et captures
