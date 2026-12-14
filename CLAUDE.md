@@ -107,13 +107,13 @@ Ce qui doit quitter `localhost` (état au 2026-12-14) :
       exige un nom public et le port 80 ouvert — à constater sur EC2
    → `.env` du serveur : `PUBLIC_DOMAIN`, `ANDRIY_PASSWORD`, `MARIE_PASSWORD`,
       `RECRUTEUR_PASSWORD`, `KC_ADMIN_PASSWORD`, plus `DB_USERNAME` / `DB_PASSWORD`
-7. passer le dépôt GitHub en public avant d'envoyer le lien
+7. ✅ dépôt GitHub **public** — vérifié le 2026-12-14 (`gh repo view` → `PUBLIC`, page accessible sans connexion)
 
 🌐 **Préparation de la publication — 2026-12-10.** LICENSE MIT, résumé anglais et captures
 (`docs/images/`) dans le README, historique nettoyé (voir « Points d'attention critiques »),
 dépôt recréé sur GitHub. Les deux défauts visibles au premier clic sont corrigés (branche
 `fix/openapi-contrat`, voir « OpenAPI / Swagger UI ») : fenêtre *Authorize* réduite au seul
-flow PKCE, et codes de réponse réels dans le contrat. Reste à passer le dépôt en public.
+flow PKCE, et codes de réponse réels dans le contrat. ✅ Dépôt passé en public (constaté le 2026-12-14).
 
 ✅ **Migrations Flyway — terminées le 2026-09-17** (branche `feat/flyway`). Le schéma passe
 d'Hibernate à `db/migration`, `ddl-auto: validate` partout. Débloque le déploiement Azure,
