@@ -18,6 +18,11 @@ app:
     # l'issuer-uri réel, dont ils ont besoin pour pointer sur un faux endpoint OIDC.
     # Reste ici (et non dans un profil) : c'est la référence qui est commune, pas la valeur.
     oidc-issuer-uri: ${spring.security.oauth2.resourceserver.jwt.issuer-uri}
+    # Le bloc `servers` du spec : là où Swagger UI envoie les requêtes. Ces valeurs par défaut
+    # sont celles du contrat versionné (api/openapi.json) — les changer ici ferait échouer
+    # OpenApiContractIT. La démo AWS les surcharge par l'environnement (docker-compose.aws.yml).
+    server-url: http://localhost:8080
+    server-description: Développement local
 
 # Le spec généré est versionné dans api/openapi.json et comparé par OpenApiContractIT.
 # Ces deux réglages le rendent reproductible : sans tri des clés, l'ordre de sérialisation

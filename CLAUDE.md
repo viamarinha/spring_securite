@@ -2,20 +2,118 @@
 
 ## Objectif
 Devenir développeur backend moderne — projet démontrable couvrant :
-Java 21 · Spring Boot 4 · Azure · IA générative (Azure OpenAI)
+Java 21 · Spring Boot 4 · AWS · IA générative (Amazon Bedrock)
 RAG avec PostgreSQL + pgvector · Docker · GitHub Actions
 OAuth2/OIDC (Keycloak) · OpenTelemetry · Déploiement Cloud
 
-## Phase actuelle : Phase 2 — CI, Docker, Azure
-→ Phase 1 terminée (toutes les cases cochées). Phase 2 à 3 items sur 5 : CI et
-  dockerisation faites, restent le job *deploy* et Azure.
+## Phase actuelle : Phase 2 — CI, Docker, AWS
+→ Phase 1 terminée (toutes les cases cochées). Phase 2 à 4 items sur 6 : CI,
+  dockerisation et Flyway faits, restent le job *deploy* et le déploiement AWS.
 
 ## Chantier en cours
+☁️ **Décision (2026-12-14) : AWS au lieu d'Azure.** Les employeurs visés (assurance au
+Québec : Intact, Beneva) sont sur AWS. La bascule ne touche **aucune ligne de code** : le
+projet n'utilisait encore aucun service Azure, tout est conteneurisé et configuré par
+l'environnement. Seuls changent les phases 2 (déploiement), 3 (Bedrock au lieu d'Azure
+OpenAI) et 4 (CloudWatch au lieu d'Azure Monitor). pgvector reste : la décision du
+2026-09-14 était déjà indépendante du cloud. Les mentions d'Azure plus bas dans ce fichier
+sont **historiques** (raisons d'un choix passé) et restent telles quelles.
+
+🚀 **Démo AWS — branche `feat/demo-aws`, ouverte le 2026-12-14.** Objectif : un lien à
+envoyer au recruteur. Architecture la moins chère, ~20 $/mois payés par les 120 $ de crédits :
+- **EC2 t3.small** (2 vCPU, 2 Go + 2 Go de swap) en **`us-east-1`** (Virginie du Nord),
+  disque EBS 20 Go, **Elastic IP** pour une URL stable
+  → ⚠️ `ca-central-1` (Montréal) était prévue, mais le **plan gratuit** du compte ne permet
+     pas de la sélectionner (constaté le 2026-12-14). Sans effet pour une démo aux données
+     fictives ; un vrai déploiement avec des données québécoises (Loi 25) l'exigerait
+- **le compte n'est pas un compte classique** : « New Project » est un compte membre d'une
+  organisation gérée par AWS, où l'on entre par le rôle `AccountFullAccessRole` depuis l'ID de
+  créateur AWS (MFA déjà actif). Donc **pas** d'utilisateur IAM à créer, ni de MFA root à
+  poser. Une limite de dépenses est déjà appliquée (`AWSServiceRoleForBudgetsSpendLimitMember`).
+  Crédits : 120 $, 180 jours au 2026-12-14
+- le **même compose**, plus une surcharge `docker-compose.aws.yml` et un service **Caddy**
+  (HTTPS Let's Encrypt automatique) ; noms `api.<IP>.sslip.io` / `auth.<IP>.sslip.io`
+- security group : 80/443 publics, 22 restreint à une IP (ou SSM Session Manager)
+- ⚠️ **le HTTPS est obligatoire** et non cosmétique : sans contexte sécurisé, le navigateur
+  n'expose pas `crypto.subtle` et le PKCE de Swagger UI échoue
+- écartés pour une démo : RDS, ALB, NAT Gateway, EKS (15 à 75 $/mois chacun) ; ECS Fargate
+  + RDS reste la cible « entreprise » possible plus tard, avec la même image
+- compte : **AWS Budgets** avec alerte à 10 $ (MFA et accès déjà couverts, voir plus haut)
+
+Ce qui doit quitter `localhost` (état au 2026-12-14) :
+1. ✅ `KC_HOSTNAME` → URL publique de Keycloak, plus `KC_PROXY_HEADERS: xforwarded`, dans
+   `docker-compose.aws.yml` (surcharge). `PUBLIC_DOMAIN` vient du `.env` du serveur, et `:?`
+   fait échouer le démarrage s'il manque — vérifié par `docker compose config`
+2. ✅ `issuer-uri` → `https://auth.${PUBLIC_DOMAIN}/realms/demo-bank`, par la variable
+   `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI` dans `docker-compose.aws.yml`.
+   **Aucune modification** d'`application-docker.yml` ni du Java : la variable d'environnement
+   l'emporte sur le YAML. `jwk-set-uri` reste `keycloak:8080` (même dissociation que pour le
+   piège de l'`iss`)
+   → vérifié le 2026-12-14 sur la pile complète, avec un faux domaine : l'app voit la
+      variable, Keycloak annonce le même `issuer`, le JWKS interne répond 200, et les URL
+      `/auth` et `/token` du spec OpenAPI **suivent seules** (`app.openapi.oidc-issuer-uri`
+      se réfère à la propriété surchargée)
+   → ✅ **prouvé avec de vrais tokens** (point 5) : un login PKCE simulé produit des tokens
+      `iss = https://auth.<domaine>/…`, que Spring accepte
+3. ✅ `servers` d'`OpenApiConfig` configurable : `app.openapi.server-url` et
+   `server-description`, **`localhost:8080` / « Développement local » par défaut** dans
+   `application.yml`, surchargés par `APP_OPENAPI_SERVERURL` / `APP_OPENAPI_SERVERDESCRIPTION`
+   dans `docker-compose.aws.yml` — sinon *Execute* dans Swagger appelle le poste du visiteur
+   → vérifié le 2026-12-14 : `OpenApiContractIT` vert (3/3) **sans régénérer**
+      `api/openapi.json` ; pile AWS → `https://api.<domaine>` « Démo AWS », pile locale →
+      `http://localhost:8080` « Développement local »
+4. ✅ `redirectUris` / `webOrigins` de `swagger-ui` sur l'URL publique — **pas de variante
+   du realm** : `docker/keycloak/demo-bank-realm.json` porte `${SWAGGER_UI_ORIGIN:http://localhost:8080}`,
+   que **Keycloak** substitue à l'import (variable d'environnement, défaut après `:`).
+   `docker-compose.aws.yml` pose `SWAGGER_UI_ORIGIN` sur le service keycloak. Un seul fichier
+   pour les deux environnements : deux copies divergeraient
+   → vérifié le 2026-12-14 dans les deux sens. Local : localhost → 200 + CORS, URL publique →
+      400. AWS : localhost → 400, URL publique → 200 + CORS. Le 400 prouve que la valeur
+      par défaut est bien **remplacée**, et non ajoutée
+   → ⚠️ c'est Keycloak qui substitue, pas compose : compose n'interpole jamais le contenu
+      d'un fichier monté. Le realm n'est versionné qu'avec la syntaxe Keycloak `${VAR:défaut}`
+   → aucun test n'utilise ce realm (`KeycloakRealmRolesIT` a le sien, sous `src/test`)
+5. ✅ comptes : mots de passe en `${ANDRIY_PASSWORD:password}`, `${MARIE_PASSWORD:password}`,
+   `${RECRUTEUR_PASSWORD:password}` dans le realm (même substitution Keycloak qu'au point 4),
+   et nouveau compte **`recruteur`** en USER seul — celui que l'on communique. En local, rien
+   ne change (`password` partout). `docker-compose.aws.yml` les rend **obligatoires** (`:?`) :
+   oublier l'un fait échouer le démarrage plutôt que de publier un ADMIN en `password`
+   → vérifié le 2026-12-14 par un login authorization_code + PKCE **simulé** (page Keycloak,
+      formulaire, échange du code avec le `code_verifier`), mode local et mode AWS :
+      | Mode AWS (mots de passe de test) | Résultat |
+      |---|---|
+      | andriy / marie / recruteur, bon mot de passe | token, rôles `[ADMIN, USER]` / `[USER]` / `[USER]` |
+      | les trois avec `password` | refusé |
+      | `GET /api/books` sans token · recruteur | 401 · 200 |
+      | `POST /api/books` recruteur | 201 |
+      | `DELETE /api/books/999999` recruteur · andriy | **403 · 404** |
+   → le couple 403 / 404 du 2026-08-25 se rejoue donc à l'identique avec l'émetteur public
+   → ⚠️ ce test a laissé un livre « Test AWS » dans le volume `postgres-data` du compose local
+6. ✅ console admin Keycloak : `KC_ADMIN_PASSWORD` **obligatoire** dans la surcharge **et**
+   `/admin` (console + API d'admin) fermé en 403 par Caddy. Pour administrer : tunnel SSH
+   vers `127.0.0.1:8081`, que le compose de base ne publie qu'en local
+   → **Caddy 2.11** ajouté à `docker-compose.aws.yml`, configuration dans
+      `docker/caddy/Caddyfile` : `api.<domaine>` → `app:8080` (la racine redirige vers
+      Swagger UI), `auth.<domaine>` → `keycloak:8080`. Seul service publié sur `0.0.0.0`
+      (80 et 443) ; volume `caddy-data` **indispensable** (certificats, sinon limite Let's
+      Encrypt de 5 certificats identiques par semaine)
+   → ✅ **toute la chaîne HTTPS testée en local** le 2026-12-14 avec `PUBLIC_DOMAIN=localhost` :
+      pour les noms `*.localhost`, Caddy émet ses propres certificats (CA interne), sans
+      Let's Encrypt. Résultats : HTTP → 308 HTTPS ; `/` → 302 Swagger UI ; `issuer` et
+      `action` du formulaire de login en `https://auth.localhost` (donc `X-Forwarded-*` bien
+      pris en compte) ; `/admin/` et `/admin/realms/…` → 403 ; recruteur via Caddy → GET 200,
+      DELETE 403 ; `admin/admin` refusé, le mot de passe fourni accepté
+   → seul point non testable en local : l'obtention du certificat **Let's Encrypt**, qui
+      exige un nom public et le port 80 ouvert — à constater sur EC2
+   → `.env` du serveur : `PUBLIC_DOMAIN`, `ANDRIY_PASSWORD`, `MARIE_PASSWORD`,
+      `RECRUTEUR_PASSWORD`, `KC_ADMIN_PASSWORD`, plus `DB_USERNAME` / `DB_PASSWORD`
+7. ✅ dépôt GitHub **public** — vérifié le 2026-12-14 (`gh repo view` → `PUBLIC`, page accessible sans connexion)
+
 🌐 **Préparation de la publication — 2026-12-10.** LICENSE MIT, résumé anglais et captures
 (`docs/images/`) dans le README, historique nettoyé (voir « Points d'attention critiques »),
 dépôt recréé sur GitHub. Les deux défauts visibles au premier clic sont corrigés (branche
 `fix/openapi-contrat`, voir « OpenAPI / Swagger UI ») : fenêtre *Authorize* réduite au seul
-flow PKCE, et codes de réponse réels dans le contrat. Reste à passer le dépôt en public.
+flow PKCE, et codes de réponse réels dans le contrat. ✅ Dépôt passé en public (constaté le 2026-12-14).
 
 ✅ **Migrations Flyway — terminées le 2026-09-17** (branche `feat/flyway`). Le schéma passe
 d'Hibernate à `db/migration`, `ddl-auto: validate` partout. Débloque le déploiement Azure,
@@ -488,7 +586,8 @@ Le realm a donc été reconstruit de zéro, et le mot de passe posé délibéré
      l'application réelle, qui exige Postgres sur 5433 **et** un Keycloak sur 8081. Aucun des
      deux n'existe sur un runner GitHub Actions
 - ⚠️ **Deux valeurs sont figées en dur dans le spec, pour deux raisons opposées** :
-  · `servers` = `http://localhost:8080` — sinon springdoc la dérive de la requête entrante
+  · `servers` = `http://localhost:8080` — **par défaut** depuis le 2026-12-14
+    (`app.openapi.server-url`, surchargée pour la démo AWS) — sinon springdoc la dérive de la requête entrante
     (`http://localhost` sous MockMvc, `http://localhost:8080` sur l'app réelle) et
     `OpenApiContractIT` échouerait au hasard. Vérifié : le spec servi par l'application
     réelle est **identique** au fichier commité
@@ -773,7 +872,7 @@ C'est exactement ce qui a produit le faux « mot de passe changé » du 2026-08-
 - [x] Migrer la collection Postman vers authorization_code + PKCE — client dédié `postman`,
       requête `Get Token` supprimée, environnement devenu inutile
 
-### Phase 2 — CI, Docker, Azure
+### Phase 2 — CI, Docker, AWS
 ⚠️ **La CI passe avant la dockerisation**, contrairement à l'ordre initial de cette phase :
 le job build+test n'a besoin d'aucun `Dockerfile` applicatif, seulement du démon Docker du
 runner (pour Testcontainers). Seul le job *deploy* dépend de l'image. Enchaîner dans l'ordre
@@ -794,8 +893,9 @@ inverse retarderait le filet de sécurité sans aucune raison technique.
 - [x] **Migrations Flyway** (2026-09-17) — ajouté à cette phase après coup : le profil
       `prod` était en `ddl-auto: validate` sans rien pour créer le schéma, donc le
       déploiement ne pouvait pas aboutir. Voir « Migrations Flyway »
-- [ ] Étendre le workflow au deploy
-- [ ] Déployer sur Azure (App Service ou Container Apps)
+- [ ] Déployer sur AWS — EC2 + compose + Caddy (voir « Démo AWS » dans « Chantier en cours »)
+- [ ] Étendre le workflow au deploy — GitHub Actions → EC2 (SSM ou SSH), authentifié par
+      **OIDC** : aucune clé d'accès AWS stockée dans les secrets GitHub
 
 ### Phase 2 bis — UI Angular (dépôt séparé)
 ⚠️ **Décision : deux dépôts, pas un monorepo** — en conditions réelles deux applications ne
@@ -821,10 +921,11 @@ qui traverse la frontière.
 Azure AI Search facture même au repos, PostgreSQL est déjà en place dans le projet (base
 `demo_db`) et l'extension `pgvector` ajoute le stockage vectoriel sans nouveau service Azure.
 
-- [ ] Intégrer Azure OpenAI
+- [ ] Intégrer **Amazon Bedrock** (remplace Azure OpenAI depuis la décision AWS du 2026-12-14)
 - [ ] Activer `pgvector` sur le PostgreSQL existant, RAG dessus (remplace Azure AI Search)
 - [ ] Endpoints IA dans le projet
 
 ### Phase 4 — Observabilité
 - [ ] OpenTelemetry
-- [ ] Traces + métriques sur Azure Monitor
+- [ ] Traces + métriques sur **CloudWatch** (remplace Azure Monitor ; OpenTelemetry, lui, ne
+      change pas : c'est précisément son intérêt)
