@@ -137,7 +137,7 @@ chaque test *prouve* :
 | VS Code, profil `dev` | développer — l'application hors conteneur, Postgres et Keycloak dedans |
 
 Le mode VS Code demande de reconstruire l'environnement local (conteneurs, `.env`) :
-la procédure est dans `CLAUDE.md`.
+la procédure est dans `docs/environnement-dev.md`.
 
 ⚠️ Les deux sont **exclusifs** : Keycloak doit occuper le port 8081 dans les deux cas.
 
@@ -163,8 +163,8 @@ docs/                     journaux de chantier et fiches de référence
 
 ## Documentation
 
-- **`CLAUDE.md`** — l'état du projet en détail : décisions, pièges rencontrés, invariants.
-  Fait foi en cas de divergence.
+- **`CLAUDE.md`** — l'état du projet, ses invariants et l'index de la documentation
+  détaillée (CLAUDE.md de répertoire, `docs/*.md`). Fait foi pour l'état.
 - **`docs/token-keycloak.html`** — fiche de référence sur les tokens, Keycloak et PKCE :
   anatomie d'un JWT, validation, 401 vs 403, d'où vient la page de login.
 - **`docs/docker.html`** — les mécanismes de la dockerisation : couches d'image, réseau

@@ -15,3 +15,7 @@
 !mvnw
 !.mvn
 !src
+
+# Les CLAUDE.md de répertoire sont de la documentation pour l'assistant, pas des sources :
+# hors du contexte, une modification ne doit pas invalider le cache de build.
+**/CLAUDE.md
