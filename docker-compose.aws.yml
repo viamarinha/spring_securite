@@ -1,0 +1,90 @@
+# Surcharge pour le déploiement de démonstration sur AWS (EC2).
+# Ne s'utilise jamais seule : elle se superpose au compose de base, qui reste inchangé.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d --build
+#
+# Un `docker compose up` sans -f ignore ce fichier : le lancement local ne change pas.
+#
+# PUBLIC_DOMAIN vient du `.env` du serveur (gitignoré), jamais du dépôt. Avec sslip.io,
+# c'est l'IP publique écrite avec des tirets, par exemple 15-222-10-4.sslip.io.
+
+services:
+  keycloak:
+    environment:
+      # ⚠️ Remplace `http://localhost:8081` : pour le navigateur d'un visiteur, localhost
+      # désigne SA machine. C'est cette URL qui fige le claim `iss` des tokens et les
+      # redirections vers la page de connexion.
+      # `:?` fait échouer le démarrage si la variable manque, plutôt que d'émettre des
+      # tokens avec un émetteur vide.
+      KC_HOSTNAME: https://auth.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
+      # Keycloak sera derrière un reverse proxy HTTPS (Caddy) qui lui parle en HTTP sur le
+      # réseau interne. Cette option lui fait croire les en-têtes X-Forwarded-* du proxy ;
+      # sans elle, il se croirait en HTTP et fabriquerait des liens faux.
+      # ⚠️ Sûr uniquement parce que Keycloak n'est joignable QUE par le proxy : un client
+      # qui l'atteindrait directement pourrait forger ces en-têtes.
+      KC_PROXY_HEADERS: xforwarded
+      # Compte de la console d'administration. Le compose de base retombe sur `admin` faute
+      # de KC_ADMIN_PASSWORD ; ici il est OBLIGATOIRE. Défense en profondeur : Caddy ferme
+      # déjà /admin au public, mais un mot de passe trivial ne doit exister nulle part sur
+      # un serveur exposé.
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?KC_ADMIN_PASSWORD manquant dans .env}
+      # Lu par Keycloak À L'IMPORT du realm : docker/keycloak/demo-bank-realm.json porte des
+      # `${SWAGGER_UI_ORIGIN:http://localhost:8080}` dans les redirectUris et webOrigins du
+      # client swagger-ui. Sans cette variable, la valeur par défaut (localhost) s'applique et
+      # Keycloak refuse en 400 la redirection vers l'URL publique.
+      # Un seul fichier de realm pour les deux environnements : deux copies divergeraient.
+      SWAGGER_UI_ORIGIN: https://api.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
+      # Mots de passe des comptes du realm, substitués par Keycloak à l'import comme
+      # SWAGGER_UI_ORIGIN. En local, ils valent `password` (valeur par défaut du realm).
+      # ⚠️ `:?` les rend OBLIGATOIRES ici : sur un serveur public, un oubli doit faire échouer
+      # le démarrage, et non mettre en ligne un compte ADMIN protégé par `password`.
+      # · andriy    → ADMIN (donc USER) : pour vous seul
+      # · marie     → USER : sert à montrer le 403
+      # · recruteur → USER : le compte que l'on communique. Lecture et création, ni
+      #               modification ni suppression
+      ANDRIY_PASSWORD: ${ANDRIY_PASSWORD:?ANDRIY_PASSWORD manquant dans .env}
+      MARIE_PASSWORD: ${MARIE_PASSWORD:?MARIE_PASSWORD manquant dans .env}
+      RECRUTEUR_PASSWORD: ${RECRUTEUR_PASSWORD:?RECRUTEUR_PASSWORD manquant dans .env}
+
+  app:
+    environment:
+      # L'émetteur EXIGÉ des tokens suit l'URL publique de Keycloak ci-dessus. Les deux vont
+      # toujours ensemble : si l'un change sans l'autre, toute requête part en 401.
+      # Variable d'environnement = priorité sur application-docker.yml, qui reste intact.
+      # `app.openapi.oidc-issuer-uri` se réfère à cette propriété : les URL /auth et /token
+      # annoncées par Swagger UI suivent donc toutes seules.
+      # ⚠️ jwk-set-uri n'est PAS surchargé : Spring continue de lire les clés par le réseau
+      # interne (keycloak:8080). C'est la même dissociation que pour le piège de l'`iss`.
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI: https://auth.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}/realms/demo-bank
+      # Le bloc `servers` du spec OpenAPI : là où le bouton Execute de Swagger UI envoie les
+      # requêtes. La valeur par défaut, localhost:8080, ferait appeler au visiteur SA machine.
+      APP_OPENAPI_SERVERURL: https://api.${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
+      APP_OPENAPI_SERVERDESCRIPTION: Démo AWS
+
+  # Reverse proxy HTTPS : la seule porte d'entrée publique (80 et 443). Les ports de app et
+  # keycloak restent liés à 127.0.0.1 par le compose de base, donc injoignables d'Internet.
+  caddy:
+    image: caddy:2.11
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?PUBLIC_DOMAIN manquant dans .env}
+    ports:
+      # Publiés sur toutes les interfaces, eux : c'est le but. Le 80 sert à la validation
+      # Let's Encrypt (challenge HTTP-01) puis à rediriger vers le HTTPS.
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # ⚠️ Volume indispensable : il conserve les certificats. Sans lui, chaque redémarrage
+      # en redemanderait un, et Let's Encrypt limite à 5 certificats identiques par semaine.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

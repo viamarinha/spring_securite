@@ -28,7 +28,13 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Tous les livres"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
           }
         },
         "tags" : [ "book-controller" ]
@@ -46,7 +52,7 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -54,7 +60,33 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Livre créé"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Champs invalides, détaillés sous errors"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "ISBN déjà utilisé"
           }
         },
         "tags" : [ "book-controller" ]
@@ -73,8 +105,24 @@
           }
         } ],
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "Livre supprimé (rôle ADMIN)"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Aucun livre avec cet id"
           }
         },
         "tags" : [ "book-controller" ]
@@ -99,7 +147,23 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Le livre"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Aucun livre avec cet id"
           }
         },
         "tags" : [ "book-controller" ]
@@ -134,7 +198,43 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Livre modifié (rôle ADMIN)"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Champs invalides, détaillés sous errors"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Aucun livre avec cet id"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "ISBN déjà utilisé par un autre livre"
           }
         },
         "tags" : [ "book-controller" ]
@@ -152,7 +252,10 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Salutation nominative"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
           }
         },
         "tags" : [ "main-controller" ]
@@ -170,7 +273,10 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Les claims du token"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
           }
         },
         "tags" : [ "main-controller" ]
@@ -197,6 +303,30 @@
     }
   },
   "components" : {
+    "responses" : {
+      "Forbidden" : {
+        "description" : "Token valide, mais le rôle requis manque (insufficient_scope). Corps vide.",
+        "headers" : {
+          "WWW-Authenticate" : {
+            "description" : "Challenge Bearer (RFC 6750) : error=\"invalid_token\" ou \"insufficient_scope\"",
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "Unauthorized" : {
+        "description" : "Token absent, expiré, mal signé ou d'un autre émetteur. Corps vide.",
+        "headers" : {
+          "WWW-Authenticate" : {
+            "description" : "Challenge Bearer (RFC 6750) : error=\"invalid_token\" ou \"insufficient_scope\"",
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        }
+      }
+    },
     "schemas" : {
       "BookRequest" : {
         "type" : "object",
@@ -234,6 +364,33 @@
           }
         }
       },
+      "ProblemDetail" : {
+        "type" : "object",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "properties" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "format" : "uri"
+          }
+        }
+      },
       "ProfileResponse" : {
         "type" : "object",
         "properties" : {
@@ -258,8 +415,16 @@
     "securitySchemes" : {
       "keycloak" : {
         "description" : "Authorization Code + PKCE contre le realm demo-bank.\nLe client swagger-ui est public : aucun secret n'est demandé.\n",
-        "openIdConnectUrl" : "http://localhost:8081/realms/demo-bank/.well-known/openid-configuration",
-        "type" : "openIdConnect"
+        "flows" : {
+          "authorizationCode" : {
+            "authorizationUrl" : "http://localhost:8081/realms/demo-bank/protocol/openid-connect/auth",
+            "scopes" : {
+              "openid" : "Identité OIDC"
+            },
+            "tokenUrl" : "http://localhost:8081/realms/demo-bank/protocol/openid-connect/token"
+          }
+        },
+        "type" : "oauth2"
       }
     }
   }

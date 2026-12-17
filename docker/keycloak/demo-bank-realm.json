@@ -31,10 +31,10 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [
-        "http://localhost:8080/swagger-ui/oauth2-redirect.html"
+        "${SWAGGER_UI_ORIGIN:http://localhost:8080}/swagger-ui/oauth2-redirect.html"
       ],
       "webOrigins": [
-        "http://localhost:8080"
+        "${SWAGGER_UI_ORIGIN:http://localhost:8080}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
@@ -68,7 +68,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "password",
+          "value": "${ANDRIY_PASSWORD:password}",
           "temporary": false
         }
       ],
@@ -86,7 +86,25 @@
       "credentials": [
         {
           "type": "password",
-          "value": "password",
+          "value": "${MARIE_PASSWORD:password}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "recruteur",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "recruteur@demo-bank.local",
+      "firstName": "Recruteur",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${RECRUTEUR_PASSWORD:password}",
           "temporary": false
         }
       ],
